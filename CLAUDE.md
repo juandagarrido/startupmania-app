@@ -86,15 +86,19 @@ Admin (minimum slice of ADM-01…04)
 
 ## Open decisions
 
-- **Which Supabase project.** The site uses Lovable Cloud project `xdwlctlavtblelpyofiv`
-  (tables: `applications`, `bracket_*`, `site_content`, `site_events`; auth already enabled with
-  Google). Sharing it gives one login across site + portal (the Oct 19 decision). Risk: Lovable
-  Cloud limits direct dashboard/service-role access. Verify before step 1; fall back to a
-  dedicated free-tier project if we can't run migrations or hold a service-role key.
+- **Supabase project — decided Oct 25: dedicated free-tier project, separate from the site.**
+  Lovable Cloud (`xdwlctlavtblelpyofiv`) isn't reachable via the Supabase API and its limits
+  (service-role key, exposed schemas, shared auth settings, no staging) would bite later. The
+  marketing site has no participant login, so separate auth costs little. Owning account TBD
+  (prefer a shared Startup Mania account, not a personal one). Reverses the Oct 19 decision —
+  tell Brittany/Raj.
 - **Provider payment.** Bevy ticket (20% fee, needs Bevy API key from Startup Grind HQ — Sid is
   chasing) vs Stripe payment link vs manual invoice for the first providers.
 - **Provider listing discount** for existing ticket holders (committee).
-- **Deploy host** and custom domain `portal.startupmania.org` (DNS owned by Rob).
+- **Deploy host** and custom domain `portal.startupmania.org`. DNS for startupmania.org is
+  managed in **Netlify DNS** (registrar Gandi, NS1 nameservers); Rob makes changes himself and
+  won't share credentials — send him exact records (type, name, value, TTL, action). Resend's
+  sending-domain records go in the same request.
 
 ## People
 

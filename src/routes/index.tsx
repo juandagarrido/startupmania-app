@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { brand, signIn } from "@/lib/copy";
 
 export const Route = createFileRoute("/")({ component: SignIn });
 
@@ -59,18 +60,18 @@ function SignIn() {
       <div className="w-full max-w-sm space-y-8">
         <header className="text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            Startup Grind Chicago presents
+            {brand.presenter}
           </p>
-          <h1 className="font-display mt-2 text-3xl font-bold tracking-tight">Startup Mania Portal</h1>
+          <h1 className="font-display mt-2 text-3xl font-bold tracking-tight">{brand.product}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Sign in with the email you used to apply.
+            {isSupabaseConfigured ? signIn.subtitle : signIn.notConfigured}
           </p>
         </header>
 
         {stage === "email" ? (
           <form onSubmit={sendCode} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{signIn.emailLabel}</Label>
               <Input
                 id="email"
                 type="email"
@@ -80,14 +81,14 @@ function SignIn() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={busy}>
-              Email me a code
+            <Button type="submit" className="w-full" disabled={busy || !isSupabaseConfigured}>
+              {signIn.sendCode}
             </Button>
           </form>
         ) : (
           <form onSubmit={verify} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="code">Code sent to {email}</Label>
+              <Label htmlFor="code">{signIn.codeLabel(email)}</Label>
               <Input
                 id="code"
                 inputMode="numeric"
@@ -97,26 +98,32 @@ function SignIn() {
                 onChange={(e) => setCode(e.target.value)}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={busy}>
-              Sign in
+            <Button type="submit" className="w-full" disabled={busy || !isSupabaseConfigured}>
+              {signIn.submit}
             </Button>
             <button
               type="button"
               className="w-full text-sm text-muted-foreground underline underline-offset-4"
               onClick={() => setStage("email")}
             >
-              Use a different email
+              {signIn.changeEmail}
             </button>
           </form>
         )}
 
         <div className="relative text-center text-xs text-muted-foreground">
-          <span className="bg-background px-2">or</span>
+          <span className="bg-background px-2">{signIn.divider}</span>
           <div className="absolute inset-x-0 top-1/2 -z-10 border-t" />
         </div>
 
-        <Button type="button" variant="outline" className="w-full" onClick={google}>
-          Continue with Google
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={google}
+          disabled={!isSupabaseConfigured}
+        >
+          {signIn.google}
         </Button>
       </div>
     </main>

@@ -1,0 +1,47 @@
+/**
+ * All user-facing copy lives here so the team can edit voice without touching components.
+ * Lines marked DRAFT haven't been reviewed by Brittany yet.
+ */
+
+export const brand = {
+  presenter: "Startup Grind Chicago presents",
+  product: "Startup Mania Portal",
+  /** Agreed with Brittany, Oct 19 — "Created by", not "Powered by". Used in match messages. */
+  matchCredit: "Created by Inciteful",
+};
+
+export const signIn = {
+  subtitle: "Sign in with the email you used to apply.",
+  emailLabel: "Email",
+  sendCode: "Email me a code",
+  codeLabel: (email: string) => `Code sent to ${email}`,
+  submit: "Sign in",
+  changeEmail: "Use a different email",
+  divider: "or",
+  google: "Continue with Google",
+  notConfigured: "Sign-in isn't available yet. Check back soon.", // DRAFT
+};
+
+export const notFound = {
+  title: "404",
+  body: "That page doesn't exist.",
+  back: "Back to sign in",
+};
+
+export const expo = {
+  // DRAFT — shown at provider signup (EXPO-02): follow-up is the provider's job, no outcome guaranteed.
+  providerExpectations:
+    "When a founder approves a match, we'll email you an introduction with their contact details. " +
+    "From there, following up is up to you. Startup Mania makes the introduction; it doesn't " +
+    "guarantee a meeting, a reply, or any outcome.",
+  capacityCheckbox: "I have the capacity to respond to founders who approve a match.", // DRAFT
+
+  // DRAFT — shown when a founder approves a match (EXPO-10/11).
+  approveExpectations:
+    "Approving shares your name and email with this provider, and we'll send them an introduction. " +
+    "They'll follow up with you directly. We don't send reminders, and there's no obligation on either side.",
+  approve: "Approve",
+  decline: "Decline",
+
+  directoryClosed: "The Services Expo directory is closed.", // DRAFT
+};
