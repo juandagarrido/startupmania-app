@@ -1,0 +1,104 @@
+# Startup Mania 3 — Participant Portal
+
+Participant-facing web app for Startup Mania 3 (Chicago, March 23–25, 2027), run by Startup Grind
+Chicago. Lives at **portal.startupmania.org**, linked from the marketing site (startupmania.org,
+built in Lovable, repo `juandagarrido/startupmania`).
+
+Engineering lead: Juanda. Design: Dan (hard to reach — Brittany's Claude Design system and the
+marketing site are the working references). Product owner: Brittany Canty (Inciteful). Her
+requirements doc is the source of truth:
+https://docs.google.com/document/d/1Ja6lOzG16rwJguW4wC_Y7_fZFzZhhKB9a4tBlmdiyH0/edit
+Requirement IDs below (PLAT-, PROF-, EXPO-, ADM-, INPUT-) refer to that doc.
+
+## Stack (mirrors the marketing site so tokens and components carry over)
+
+- TanStack Start + Vite + React 19 + TypeScript, `@/` alias → `src/`
+- Tailwind v4 with the design tokens in `src/styles.css` — copied verbatim from the site.
+  Use the semantic tokens (`bg-background`, `text-muted-foreground`, `font-display`, `text-coral`…),
+  never raw hex. Fonts: Space Grotesk (display) + Inter (body).
+- shadcn/ui components in `src/components/ui` (copied from the site; same `components.json`).
+- Supabase: Postgres + Auth. Schema is namespaced under `portal.*` (`supabase/migrations`).
+  Client in `src/integrations/supabase/client.ts`. Regenerate `types.ts` after schema changes.
+- Email: Resend. Auth: emailed one-time code + Google. **No magic links.**
+- PWA ("add to home screen"), no App Store.
+- Deploy target: TBD (Vercel/Cloudflare/Netlify all fine). Zero-cost constraint: free tiers only.
+
+## Milestones
+
+- **v1 (now, target late Nov 2026):** accounts + Services Expo. Everything in this file.
+- v2: Investor Match Day ranking & scheduling (opens after the 64 are picked, ~Jan 15).
+- v3: live bracket, schedules, live updates. v4: feedback and post-event check-ins.
+
+## v1 scope — what "done" means
+
+Accounts (PLAT-01, PROF-01…11)
+- Person-first profiles; organizations as separate records; many people per org (`memberships`).
+- Roles come from `portal.entitlements`, never from the auth provider. One person, many roles.
+- Access gating reads entitlements. Sources: `airtable` (applicants), `manual` (admin), later
+  `bevy` (attendees/providers) and `stripe` if providers pay outside Bevy.
+- Ticket claim-once rule: `unique (source, source_ref, role)`.
+
+Services Expo (EXPO-01…17)
+- Applicant is onboarded from Airtable `Applications` (base `appYLepmTBjd39JSF`, table
+  `tblkU3R3Cihaq2y9H`) the moment they apply: person + startup org + `applicant` entitlement +
+  starting categories from the multiselect
+  `What types of outside support would be most valuable to your startup right now?` (INPUT-03).
+  `Partner Connections Consent` checkbox → `people.expo_opt_in`.
+- Provider signup: required fields + capacity checkbox + categories + level (directory/matching).
+- Directory visible to applicants/attendees/providers while `expo_match_close_at` is unset or in
+  the future.
+- Matching runs in the DB (triggers in the init migration): category selected ↔ matching-level
+  provider in that category. Directory-level providers never match. Removing a category leaves
+  pending matches in place.
+- Founder approves/declines each match. Approval → `introductions` row → intro email to provider
+  with the founder's contact. No follow-ups from the app.
+- Expectation copy at provider signup and at approval (follow-up is the provider's job, no
+  outcome guaranteed).
+- Reminder emails about the directory, organizer-scheduled.
+- Branding line in match messages: **"Created by Inciteful"** (agreed with Brittany, Oct 19 —
+  not "Powered by").
+- Flexible: recommendations (EXPO-13), suggest-a-provider leads (EXPO-14, build if time).
+- Deferred past v1 launch: attendee opt-in (EXPO-06, needs Bevy), six-month check-in (EXPO-17).
+
+Admin (minimum slice of ADM-01…04)
+- See people, roles, payment source; grant/revoke entitlements manually; connect people ↔ orgs;
+  set `expo_match_close_at`; list providers with zero matches; list provider suggestions.
+- Admin = `admin` entitlement for now. Configurable roles (ADM-01) later.
+
+## Build order
+
+1. Apply migration, seed `support_categories` from the live Airtable field options, gen types.
+2. Auth + `people` row creation on first sign-in (match by email; link `auth_user_id`).
+3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
+   record create + nightly reconcile). Onboarding email with the portal link.
+4. Directory + category editing for applicants.
+5. Provider signup/profile; publish flow; intro email on approval.
+6. Founder match inbox (approve/decline).
+7. Thin admin.
+8. Bevy: poll or webhook → `entitlements`. Fallback: order-ID claim during setup (PROF-02).
+
+## Hard constraints
+
+- No paid services. Supabase free tier, Resend free tier, free hosting.
+- Minimize vendors. Prefer DB triggers/functions over external schedulers where possible.
+- Investor ↔ founder connectivity is **not** v1 (Rob will raise it; it's Match Day, v2).
+- Keep copy in one place (`src/lib/copy.ts` once it exists) so the team can edit voice.
+
+## Open decisions
+
+- **Which Supabase project.** The site uses Lovable Cloud project `xdwlctlavtblelpyofiv`
+  (tables: `applications`, `bracket_*`, `site_content`, `site_events`; auth already enabled with
+  Google). Sharing it gives one login across site + portal (the Oct 19 decision). Risk: Lovable
+  Cloud limits direct dashboard/service-role access. Verify before step 1; fall back to a
+  dedicated free-tier project if we can't run migrations or hold a service-role key.
+- **Provider payment.** Bevy ticket (20% fee, needs Bevy API key from Startup Grind HQ — Sid is
+  chasing) vs Stripe payment link vs manual invoice for the first providers.
+- **Provider listing discount** for existing ticket holders (committee).
+- **Deploy host** and custom domain `portal.startupmania.org` (DNS owned by Rob).
+
+## People
+
+- Brittany (brittany@incitefulapp.com) — product, Expo, requirements.
+- Rob Zweig — stakeholder, UX feedback, Airtable owner, domain.
+- Sid — Bevy/HQ contact, marketing. Raj — chapter director, pricing, Lovable owner.
+- Dan — design. Maria Gracia — investors (v2).

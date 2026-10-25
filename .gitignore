@@ -1,0 +1,16 @@
+node_modules
+dist
+.output
+.nitro
+.tanstack/**
+.vinxi
+*.log
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+supabase/.temp
