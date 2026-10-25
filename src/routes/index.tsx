@@ -27,7 +27,10 @@ function SignIn() {
       options: { shouldCreateUser: false },
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setStage("code");
   }
 
@@ -36,7 +39,10 @@ function SignIn() {
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     window.location.assign("/app");
   }
 
