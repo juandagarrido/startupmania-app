@@ -8,9 +8,12 @@ npm install
 npm run dev            # http://localhost:3000
 ```
 
-Database: `supabase/migrations`. Apply with the Supabase CLI (`supabase db push`) or the dashboard
-SQL editor, then regenerate types:
+Database: `supabase/migrations`. Test locally first, then apply to the project (Supabase connector,
+`supabase db push`, or the dashboard SQL editor):
 
 ```sh
-supabase gen types typescript --project-id <ref> > src/integrations/supabase/types.ts
+service postgresql start
+supabase/tests/run.sh   # stub + migrations + SQL tests on a scratch local DB
+npx supabase gen types typescript --db-url postgresql://postgres:postgres@localhost:5432/portal_test --schema portal \
+  > src/integrations/supabase/types.ts   # the hosted generator only emits `public`
 ```
