@@ -1,8 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HeadContent, Link, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
+import {
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  createRootRouteWithContext,
+} from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
+import { notFound } from "@/lib/copy";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -11,7 +18,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Startup Mania Portal" },
-      { name: "description", content: "Participant portal for Startup Mania 3 — Chicago, March 23–25, 2027." },
+      {
+        name: "description",
+        content: "Participant portal for Startup Mania 3 — Chicago, March 23–25, 2027.",
+      },
       { name: "theme-color", content: "#ffffff" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Startup Mania" },
@@ -62,10 +72,10 @@ function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-6xl font-bold">404</h1>
-        <p className="mt-2 text-sm text-muted-foreground">That page doesn't exist.</p>
+        <h1 className="font-display text-6xl font-bold">{notFound.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{notFound.body}</p>
         <Link to="/" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
-          Back to sign in
+          {notFound.back}
         </Link>
       </div>
     </main>

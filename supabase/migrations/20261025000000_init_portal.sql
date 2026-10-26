@@ -2,7 +2,7 @@
 -- Requirement IDs refer to "Startup Mania App — Requirements" (Brittany Canty).
 -- Namespaced under `portal` so it coexists with the marketing site's public.* tables.
 
-create extension if not exists citext;
+create extension if not exists citext with schema extensions;
 create schema if not exists portal;
 grant usage on schema portal to anon, authenticated, service_role;
 
@@ -215,8 +215,9 @@ begin
   select new.person_id, p.id, new.category
   from portal.providers p
   join portal.provider_categories pc on pc.provider_id = p.id and pc.category = new.category
+  join portal.people pe on pe.id = new.person_id
   where p.level = 'matching' and p.published_at is not null
-    and p.person_id <> new.person_id
+    and pe.expo_opt_in and p.person_id <> new.person_id
   on conflict do nothing;
   return new;
 end $$;
@@ -313,6 +314,13 @@ alter table portal.audit_log            enable row level security;
 grant select, insert, update on all tables in schema portal to authenticated;
 grant all on all tables in schema portal to service_role;
 grant usage, select on all sequences in schema portal to authenticated;
+-- Founders only decide on a match; they can't repoint it at another provider/category.
+revoke update on portal.matches from authenticated;
+grant update (status, decided_at) on portal.matches to authenticated;
+-- Tables added by later migrations get the same baseline grants (RLS still applies).
+alter default privileges in schema portal grant select, insert, update on tables to authenticated;
+alter default privileges in schema portal grant all on tables to service_role;
+alter default privileges in schema portal grant usage, select on sequences to authenticated;
 
 create policy "self read/update"  on portal.people for select using (id = portal.current_person_id() or portal.has_role('admin'));
 create policy "self update"       on portal.people for update using (id = portal.current_person_id()) with check (id = portal.current_person_id());
@@ -323,8 +331,8 @@ create policy "own entitlements"  on portal.entitlements for select using (perso
 
 create policy "own orgs"          on portal.organizations for select using (
   portal.has_role('admin')
-  or exists (select 1 from portal.memberships m where m.org_id = id and m.person_id = portal.current_person_id())
-  or exists (select 1 from portal.providers p where p.org_id = id and p.published_at is not null and portal.can_browse_directory())
+  or exists (select 1 from portal.memberships m where m.org_id = organizations.id and m.person_id = portal.current_person_id())
+  or exists (select 1 from portal.providers p where p.org_id = organizations.id and p.published_at is not null and portal.can_browse_directory())
 );
 create policy "own memberships"   on portal.memberships for select using (person_id = portal.current_person_id() or portal.has_role('admin'));
 

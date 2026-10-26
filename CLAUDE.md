@@ -18,7 +18,9 @@ Requirement IDs below (PLAT-, PROF-, EXPO-, ADM-, INPUT-) refer to that doc.
   never raw hex. Fonts: Space Grotesk (display) + Inter (body).
 - shadcn/ui components in `src/components/ui` (copied from the site; same `components.json`).
 - Supabase: Postgres + Auth. Schema is namespaced under `portal.*` (`supabase/migrations`).
-  Client in `src/integrations/supabase/client.ts`. Regenerate `types.ts` after schema changes.
+  Client in `src/integrations/supabase/client.ts` (defaults to the `portal` schema). Regenerate
+  `types.ts` after schema changes — from a local Postgres with the migrations applied, since the
+  hosted generator only emits `public` (command at the top of `types.ts`).
 - Email: Resend. Auth: emailed one-time code + Google. **No magic links.**
 - PWA ("add to home screen"), no App Store.
 - Deploy target: TBD (Vercel/Cloudflare/Netlify all fine). Zero-cost constraint: free tiers only.
@@ -67,7 +69,7 @@ Admin (minimum slice of ADM-01…04)
 
 ## Build order
 
-1. Apply migration, seed `support_categories` from the live Airtable field options, gen types.
+1. ~~Apply migration, seed `support_categories` from the live Airtable field options, gen types.~~ Done Oct 26.
 2. Auth + `people` row creation on first sign-in (match by email; link `auth_user_id`).
 3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
    record create + nightly reconcile). Onboarding email with the portal link.
@@ -86,15 +88,19 @@ Admin (minimum slice of ADM-01…04)
 
 ## Open decisions
 
-- **Which Supabase project.** The site uses Lovable Cloud project `xdwlctlavtblelpyofiv`
-  (tables: `applications`, `bracket_*`, `site_content`, `site_events`; auth already enabled with
-  Google). Sharing it gives one login across site + portal (the Oct 19 decision). Risk: Lovable
-  Cloud limits direct dashboard/service-role access. Verify before step 1; fall back to a
-  dedicated free-tier project if we can't run migrations or hold a service-role key.
+- **Supabase project — decided Oct 25: dedicated free-tier project, separate from the site.**
+  Lovable Cloud (`xdwlctlavtblelpyofiv`) isn't reachable via the Supabase API and its limits
+  (service-role key, exposed schemas, shared auth settings, no staging) would bite later. The
+  marketing site has no participant login, so separate auth costs little. Project
+  `nypoyjirtyqrjfhdgbho` in the Startup Grind org `vjgqyrwhhxoxpariglif`. Reverses the Oct 19
+  decision — tell Brittany/Raj.
 - **Provider payment.** Bevy ticket (20% fee, needs Bevy API key from Startup Grind HQ — Sid is
   chasing) vs Stripe payment link vs manual invoice for the first providers.
 - **Provider listing discount** for existing ticket holders (committee).
-- **Deploy host** and custom domain `portal.startupmania.org` (DNS owned by Rob).
+- **Deploy host** and custom domain `portal.startupmania.org`. DNS for startupmania.org is
+  managed in **Netlify DNS** (registrar Gandi, NS1 nameservers); Rob makes changes himself and
+  won't share credentials — send him exact records (type, name, value, TTL, action). Resend's
+  sending-domain records go in the same request.
 
 ## People
 
