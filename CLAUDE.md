@@ -89,9 +89,9 @@ Admin (minimum slice of ADM-01…04)
 - **Supabase project — decided Oct 25: dedicated free-tier project, separate from the site.**
   Lovable Cloud (`xdwlctlavtblelpyofiv`) isn't reachable via the Supabase API and its limits
   (service-role key, exposed schemas, shared auth settings, no staging) would bite later. The
-  marketing site has no participant login, so separate auth costs little. Owning account TBD
-  (prefer a shared Startup Mania account, not a personal one). Reverses the Oct 19 decision —
-  tell Brittany/Raj.
+  marketing site has no participant login, so separate auth costs little. Project
+  `nypoyjirtyqrjfhdgbho` in the Startup Grind org `vjgqyrwhhxoxpariglif`. Reverses the Oct 19
+  decision — tell Brittany/Raj.
 - **Provider payment.** Bevy ticket (20% fee, needs Bevy API key from Startup Grind HQ — Sid is
   chasing) vs Stripe payment link vs manual invoice for the first providers.
 - **Provider listing discount** for existing ticket holders (committee).
