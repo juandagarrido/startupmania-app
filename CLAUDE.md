@@ -21,6 +21,12 @@ Requirement IDs below (PLAT-, PROF-, EXPO-, ADM-, INPUT-) refer to that doc.
   Client in `src/integrations/supabase/client.ts` (defaults to the `portal` schema). Regenerate
   `types.ts` after schema changes — from a local Postgres with the migrations applied, since the
   hosted generator only emits `public` (command at the top of `types.ts`).
+- SQL tests: `supabase/tests/run.sh` rebuilds a local Postgres 16 from a Supabase stub
+  (`00_local_stub.sql`) + all migrations and runs every test file. Add a test file per migration.
+- RLS helpers (`current_person_id`, `has_role`) live in `portal_private`, which the Data API doesn't
+  expose. Security-definer functions never go in `portal` (the advisor flags them as public RPCs).
+- People can update only their profile columns; `email`, `auth_user_id`, `airtable_record_id`
+  are owned by the auth trigger / sync / admin.
 - Email: Resend. Auth: emailed one-time code + Google. **No magic links.**
 - PWA ("add to home screen"), no App Store.
 - Deploy target: TBD (Vercel/Cloudflare/Netlify all fine). Zero-cost constraint: free tiers only.
@@ -70,7 +76,8 @@ Admin (minimum slice of ADM-01…04)
 ## Build order
 
 1. ~~Apply migration, seed `support_categories` from the live Airtable field options, gen types.~~ Done Oct 26.
-2. Auth + `people` row creation on first sign-in (match by email; link `auth_user_id`).
+2. ~~Auth + `people` row creation on first sign-in (match by email; link `auth_user_id`).~~ Done Oct 26:
+   trigger `portal.link_auth_user` on `auth.users`; `/app` guard + no-access screen; `useMe()`.
 3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
    record create + nightly reconcile). Onboarding email with the portal link.
 4. Directory + category editing for applicants.
