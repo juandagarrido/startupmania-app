@@ -2,7 +2,7 @@
 -- Requirement IDs refer to "Startup Mania App — Requirements" (Brittany Canty).
 -- Namespaced under `portal` so it coexists with the marketing site's public.* tables.
 
-create extension if not exists citext;
+create extension if not exists citext with schema extensions;
 create schema if not exists portal;
 grant usage on schema portal to anon, authenticated, service_role;
 
