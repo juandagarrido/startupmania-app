@@ -22,6 +22,21 @@ export const signIn = {
   notConfigured: "Sign-in isn't available yet. Check back soon.", // DRAFT
 };
 
+export const appShell = {
+  name: "Startup Mania",
+  signOut: "Sign out",
+};
+
+// DRAFT — signed in, but no active entitlement (or the login couldn't be matched to a person).
+export const noAccess = {
+  title: "You're signed in, but there's nothing here for you yet",
+  body: (email: string) =>
+    `We don't have a Startup Mania application or registration for ${email} yet. ` +
+    "Applicants get access as soon as their application comes through. " +
+    "If you applied or registered with a different email, sign out and use that one.",
+  signOut: "Sign out and try another email",
+};
+
 export const notFound = {
   title: "404",
   body: "That page doesn't exist.",

@@ -1,6 +1,6 @@
 // Generated from supabase/migrations (schema: portal). The hosted generator only emits `public`,
-// so regenerate from a local database with the migrations applied:
-//   supabase gen types typescript --db-url <local-postgres-url> --schema portal > src/integrations/supabase/types.ts
+// so regenerate from a local database with the migrations applied (supabase/tests/run.sh builds one):
+//   npx supabase gen types typescript --db-url postgresql://postgres:postgres@localhost:5432/portal_test --schema portal > src/integrations/supabase/types.ts
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
