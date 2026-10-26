@@ -18,7 +18,9 @@ Requirement IDs below (PLAT-, PROF-, EXPO-, ADM-, INPUT-) refer to that doc.
   never raw hex. Fonts: Space Grotesk (display) + Inter (body).
 - shadcn/ui components in `src/components/ui` (copied from the site; same `components.json`).
 - Supabase: Postgres + Auth. Schema is namespaced under `portal.*` (`supabase/migrations`).
-  Client in `src/integrations/supabase/client.ts`. Regenerate `types.ts` after schema changes.
+  Client in `src/integrations/supabase/client.ts` (defaults to the `portal` schema). Regenerate
+  `types.ts` after schema changes — from a local Postgres with the migrations applied, since the
+  hosted generator only emits `public` (command at the top of `types.ts`).
 - Email: Resend. Auth: emailed one-time code + Google. **No magic links.**
 - PWA ("add to home screen"), no App Store.
 - Deploy target: TBD (Vercel/Cloudflare/Netlify all fine). Zero-cost constraint: free tiers only.
@@ -67,7 +69,7 @@ Admin (minimum slice of ADM-01…04)
 
 ## Build order
 
-1. Apply migration, seed `support_categories` from the live Airtable field options, gen types.
+1. ~~Apply migration, seed `support_categories` from the live Airtable field options, gen types.~~ Done Oct 26.
 2. Auth + `people` row creation on first sign-in (match by email; link `auth_user_id`).
 3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
    record create + nightly reconcile). Onboarding email with the portal link.

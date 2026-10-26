@@ -1,4 +1,721 @@
-// Placeholder until the schema is applied. Regenerate with:
-//   supabase gen types typescript --project-id <ref> > src/integrations/supabase/types.ts
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Database = any;
+// Generated from supabase/migrations (schema: portal). The hosted generator only emits `public`,
+// so regenerate from a local database with the migrations applied:
+//   supabase gen types typescript --db-url <local-postgres-url> --schema portal > src/integrations/supabase/types.ts
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  portal: {
+    Tables: {
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          detail: NonNullable<Json>;
+          id: number;
+          person_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+          person_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: never;
+          person_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_log_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      entitlements: {
+        Row: {
+          granted_at: string;
+          granted_by: string | null;
+          id: string;
+          person_id: string;
+          revoked_at: string | null;
+          role: Database["portal"]["Enums"]["role"];
+          source: Database["portal"]["Enums"]["entitlement_source"];
+          source_ref: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          person_id: string;
+          revoked_at?: string | null;
+          role: Database["portal"]["Enums"]["role"];
+          source: Database["portal"]["Enums"]["entitlement_source"];
+          source_ref?: string | null;
+        };
+        Update: {
+          granted_at?: string;
+          granted_by?: string | null;
+          id?: string;
+          person_id?: string;
+          revoked_at?: string | null;
+          role?: Database["portal"]["Enums"]["role"];
+          source?: Database["portal"]["Enums"]["entitlement_source"];
+          source_ref?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "entitlements_granted_by_fkey";
+            columns: ["granted_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "entitlements_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      introductions: {
+        Row: {
+          email_id: string | null;
+          match_id: string;
+          sent_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email_id?: string | null;
+          match_id: string;
+          sent_at?: string;
+        };
+        Update: {
+          email_id?: string | null;
+          match_id?: string;
+          sent_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "introductions_match_id_fkey";
+            columns: ["match_id"];
+            isOneToOne: true;
+            referencedRelation: "matches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      matches: {
+        Row: {
+          category: string;
+          created_at: string;
+          decided_at: string | null;
+          id: string;
+          person_id: string;
+          provider_id: string;
+          status: Database["portal"]["Enums"]["match_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          created_at?: string;
+          decided_at?: string | null;
+          id?: string;
+          person_id: string;
+          provider_id: string;
+          status?: Database["portal"]["Enums"]["match_status"];
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          id?: string;
+          person_id?: string;
+          provider_id?: string;
+          status?: Database["portal"]["Enums"]["match_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "matches_category_fkey";
+            columns: ["category"];
+            isOneToOne: false;
+            referencedRelation: "support_categories";
+            referencedColumns: ["slug"];
+          },
+          {
+            foreignKeyName: "matches_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matches_provider_id_fkey";
+            columns: ["provider_id"];
+            isOneToOne: false;
+            referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      memberships: {
+        Row: {
+          approved_by: string | null;
+          created_at: string;
+          is_primary: boolean;
+          org_id: string;
+          person_id: string;
+          title: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_by?: string | null;
+          created_at?: string;
+          is_primary?: boolean;
+          org_id: string;
+          person_id: string;
+          title?: string | null;
+        };
+        Update: {
+          approved_by?: string | null;
+          created_at?: string;
+          is_primary?: boolean;
+          org_id?: string;
+          person_id?: string;
+          title?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "memberships_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "memberships_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "memberships_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      organizations: {
+        Row: {
+          airtable_record_id: string | null;
+          created_at: string;
+          description: string | null;
+          differentiation: string | null;
+          id: string;
+          kind: Database["portal"]["Enums"]["org_kind"];
+          name: string;
+          sectors: string[];
+          stage: string | null;
+          updated_at: string;
+          website_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          airtable_record_id?: string | null;
+          created_at?: string;
+          description?: string | null;
+          differentiation?: string | null;
+          id?: string;
+          kind: Database["portal"]["Enums"]["org_kind"];
+          name: string;
+          sectors?: string[];
+          stage?: string | null;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          airtable_record_id?: string | null;
+          created_at?: string;
+          description?: string | null;
+          differentiation?: string | null;
+          id?: string;
+          kind?: Database["portal"]["Enums"]["org_kind"];
+          name?: string;
+          sectors?: string[];
+          stage?: string | null;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Relationships: [];
+      };
+      people: {
+        Row: {
+          airtable_record_id: string | null;
+          auth_user_id: string | null;
+          created_at: string;
+          email: string;
+          expo_opt_in: boolean;
+          first_name: string | null;
+          id: string;
+          last_name: string | null;
+          linkedin_url: string | null;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          airtable_record_id?: string | null;
+          auth_user_id?: string | null;
+          created_at?: string;
+          email: string;
+          expo_opt_in?: boolean;
+          first_name?: string | null;
+          id?: string;
+          last_name?: string | null;
+          linkedin_url?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          airtable_record_id?: string | null;
+          auth_user_id?: string | null;
+          created_at?: string;
+          email?: string;
+          expo_opt_in?: boolean;
+          first_name?: string | null;
+          id?: string;
+          last_name?: string | null;
+          linkedin_url?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      person_categories: {
+        Row: {
+          category: string;
+          created_at: string;
+          person_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          created_at?: string;
+          person_id: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          person_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "person_categories_category_fkey";
+            columns: ["category"];
+            isOneToOne: false;
+            referencedRelation: "support_categories";
+            referencedColumns: ["slug"];
+          },
+          {
+            foreignKeyName: "person_categories_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      provider_categories: {
+        Row: {
+          category: string;
+          provider_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          provider_id: string;
+        };
+        Update: {
+          category?: string;
+          provider_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "provider_categories_category_fkey";
+            columns: ["category"];
+            isOneToOne: false;
+            referencedRelation: "support_categories";
+            referencedColumns: ["slug"];
+          },
+          {
+            foreignKeyName: "provider_categories_provider_id_fkey";
+            columns: ["provider_id"];
+            isOneToOne: false;
+            referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      provider_suggestions: {
+        Row: {
+          author_id: string | null;
+          contact: string | null;
+          created_at: string;
+          id: string;
+          outcome: string;
+          provider_name: string;
+          service_used: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          contact?: string | null;
+          created_at?: string;
+          id?: string;
+          outcome: string;
+          provider_name: string;
+          service_used: string;
+        };
+        Update: {
+          author_id?: string | null;
+          contact?: string | null;
+          created_at?: string;
+          id?: string;
+          outcome?: string;
+          provider_name?: string;
+          service_used?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "provider_suggestions_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      providers: {
+        Row: {
+          capacity_confirmed: boolean;
+          consultation_details: string | null;
+          created_at: string;
+          id: string;
+          level: Database["portal"]["Enums"]["provider_level"];
+          link_url: string;
+          offers_free_consultation: boolean;
+          org_id: string;
+          person_id: string;
+          proof_points: string | null;
+          published_at: string | null;
+          what_we_do: string;
+          who_we_serve: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity_confirmed?: boolean;
+          consultation_details?: string | null;
+          created_at?: string;
+          id?: string;
+          level: Database["portal"]["Enums"]["provider_level"];
+          link_url: string;
+          offers_free_consultation?: boolean;
+          org_id: string;
+          person_id: string;
+          proof_points?: string | null;
+          published_at?: string | null;
+          what_we_do: string;
+          who_we_serve: string;
+        };
+        Update: {
+          capacity_confirmed?: boolean;
+          consultation_details?: string | null;
+          created_at?: string;
+          id?: string;
+          level?: Database["portal"]["Enums"]["provider_level"];
+          link_url?: string;
+          offers_free_consultation?: boolean;
+          org_id?: string;
+          person_id?: string;
+          proof_points?: string | null;
+          published_at?: string | null;
+          what_we_do?: string;
+          who_we_serve?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "providers_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "providers_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recommendations: {
+        Row: {
+          author_id: string;
+          created_at: string;
+          id: string;
+          outcome: string;
+          provider_id: string;
+          service_used: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          created_at?: string;
+          id?: string;
+          outcome: string;
+          provider_id: string;
+          service_used: string;
+        };
+        Update: {
+          author_id?: string;
+          created_at?: string;
+          id?: string;
+          outcome?: string;
+          provider_id?: string;
+          service_used?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recommendations_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recommendations_provider_id_fkey";
+            columns: ["provider_id"];
+            isOneToOne: false;
+            referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      settings: {
+        Row: {
+          key: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          key?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      support_categories: {
+        Row: {
+          active: boolean;
+          airtable_label: string | null;
+          label: string;
+          slug: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          airtable_label?: string | null;
+          label: string;
+          slug: string;
+          sort?: number;
+        };
+        Update: {
+          active?: boolean;
+          airtable_label?: string | null;
+          label?: string;
+          slug?: string;
+          sort?: number;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
+      current_person_id: { Args: Record<PropertyKey, never>; Returns: string };
+      expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      has_role: { Args: { r: Database["portal"]["Enums"]["role"] }; Returns: boolean };
+    };
+    Enums: {
+      entitlement_source: "airtable" | "bevy" | "manual" | "stripe";
+      match_status: "pending" | "approved" | "declined";
+      org_kind: "startup" | "investment_firm" | "service_business";
+      provider_level: "directory" | "matching";
+      role:
+        | "applicant"
+        | "competing_founder"
+        | "guest"
+        | "attendee"
+        | "provider"
+        | "judge"
+        | "investor"
+        | "admin";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "portal">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  portal: {
+    Enums: {
+      entitlement_source: ["airtable", "bevy", "manual", "stripe"],
+      match_status: ["pending", "approved", "declined"],
+      org_kind: ["startup", "investment_firm", "service_business"],
+      provider_level: ["directory", "matching"],
+      role: [
+        "applicant",
+        "competing_founder",
+        "guest",
+        "attendee",
+        "provider",
+        "judge",
+        "investor",
+        "admin",
+      ],
+    },
+  },
+} as const;
