@@ -1,7 +1,7 @@
 # Startup Mania 3 — Participant Portal
 
 Participant-facing web app for Startup Mania 3 (Chicago, March 23–25, 2027), run by Startup Grind
-Chicago. Lives at **portal.startupmania.org**, linked from the marketing site (startupmania.org,
+Chicago. Lives at **app.startupmania.org** (renamed from portal.startupmania.org, Oct 27), linked from the marketing site (startupmania.org,
 built in Lovable, repo `juandagarrido/startupmania`).
 
 Engineering lead: Juanda. Design: Dan (hard to reach — Brittany's Claude Design system and the
@@ -29,7 +29,10 @@ Requirement IDs below (PLAT-, PROF-, EXPO-, ADM-, INPUT-) refer to that doc.
   are owned by the auth trigger / sync / admin.
 - Email: Resend. Auth: emailed one-time code + Google. **No magic links.**
 - PWA ("add to home screen"), no App Store.
-- Deploy target: TBD (Vercel/Cloudflare/Netlify all fine). Zero-cost constraint: free tiers only.
+- Deploy: Netlify (`netlify.toml` + `@netlify/vite-plugin-tanstack-start`), same place as the
+  startupmania.org DNS. Zero-cost constraint: free tiers only.
+- Routes: `/` is sign-in. Signed-in pages are children of the pathless `_authed` layout
+  (`src/routes/_authed.*.tsx` → `/home`, later `/directory`, `/matches`…), never under an `/app` prefix.
 
 ## Milestones
 
@@ -77,7 +80,7 @@ Admin (minimum slice of ADM-01…04)
 
 1. ~~Apply migration, seed `support_categories` from the live Airtable field options, gen types.~~ Done Oct 26.
 2. ~~Auth + `people` row creation on first sign-in (match by email; link `auth_user_id`).~~ Done Oct 26:
-   trigger `portal.link_auth_user` on `auth.users`; `/app` guard + no-access screen; `useMe()`.
+   trigger `portal.link_auth_user` on `auth.users`; signed-in guard + no-access screen; `useMe()`.
 3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
    record create + nightly reconcile). Onboarding email with the portal link.
 4. Directory + category editing for applicants.
@@ -104,10 +107,11 @@ Admin (minimum slice of ADM-01…04)
 - **Provider payment.** Bevy ticket (20% fee, needs Bevy API key from Startup Grind HQ — Sid is
   chasing) vs Stripe payment link vs manual invoice for the first providers.
 - **Provider listing discount** for existing ticket holders (committee).
-- **Deploy host** and custom domain `portal.startupmania.org`. DNS for startupmania.org is
+- **Domain hookup** for `app.startupmania.org` (host: Netlify, decided Oct 27). Asking Rob to add
+  Juanda to the Netlify team; if not, he adds the CNAME himself. DNS for startupmania.org is
   managed in **Netlify DNS** (registrar Gandi, NS1 nameservers); Rob makes changes himself and
   won't share credentials — send him exact records (type, name, value, TTL, action). Resend's
-  sending-domain records go in the same request.
+  sending-domain records (on `mail.startupmania.org`) go in the same request.
 
 ## People
 

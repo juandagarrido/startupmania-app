@@ -1,0 +1,5 @@
+# Netlify deploy (app.startupmania.org). The TanStack Start Vite plugin wires up the server
+# function; set VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY in Site configuration → Environment variables.
+[build]
+  command = "npm run build"
+  publish = "dist/client"
