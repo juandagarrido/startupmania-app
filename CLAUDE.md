@@ -107,8 +107,13 @@ Admin (minimum slice of ADM-01…04)
 - **Provider payment.** Bevy ticket (20% fee, needs Bevy API key from Startup Grind HQ — Sid is
   chasing) vs Stripe payment link vs manual invoice for the first providers.
 - **Provider listing discount** for existing ticket holders (committee).
-- **Domain hookup** for `app.startupmania.org` (host: Netlify, decided Oct 27). Asking Rob to add
-  Juanda to the Netlify team; if not, he adds the CNAME himself. DNS for startupmania.org is
+- **Domain hookup** for `app.startupmania.org` (host: Netlify, decided Oct 27). The app is Netlify
+  project `startupmania-app` (→ `startupmania-app.netlify.app`) in Juanda's team. Netlify refuses
+  the custom domain there: startupmania.org's Netlify DNS zone is in Rob's team, and Netlify blocks
+  any subdomain of it on another team (no CNAME/TXT workaround). Two free ways out (Oct 28, Rob
+  checking which): (a) Rob adds Juanda to his team → transfer the project there and add the domain;
+  (b) Rob drag-deploys `ops/netlify-forwarder` (one `_redirects` proxy rule to startupmania-app)
+  as a site in his team and adds `app.startupmania.org` to it. DNS for startupmania.org is
   managed in **Netlify DNS** (registrar Gandi, NS1 nameservers); Rob makes changes himself and
   won't share credentials — send him exact records (type, name, value, TTL, action). Resend's
   sending-domain records (on `mail.startupmania.org`) go in the same request.
