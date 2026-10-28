@@ -1,7 +1,7 @@
 {
   "name": "Startup Mania Portal",
   "short_name": "Startup Mania",
-  "start_url": "/app",
+  "start_url": "/home",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",

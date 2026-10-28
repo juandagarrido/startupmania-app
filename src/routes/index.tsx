@@ -44,13 +44,13 @@ function SignIn() {
       toast.error(error.message);
       return;
     }
-    window.location.assign("/app");
+    window.location.assign("/home");
   }
 
   async function google() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/app` },
+      options: { redirectTo: `${window.location.origin}/home` },
     });
     if (error) toast.error(error.message);
   }

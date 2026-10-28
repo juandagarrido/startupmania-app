@@ -11,11 +11,11 @@ async function signOut() {
 }
 
 /**
- * Authenticated shell. Everything under /app needs a session AND a linked portal.people row;
+ * Authenticated shell (pathless layout: /home, later /directory…). Every child needs a session AND a linked portal.people row;
  * a person with no active entitlements gets the "no access yet" screen instead of the app.
  * Client-only: the session lives in browser storage, so the server can't check it.
  */
-export const Route = createFileRoute("/app")({
+export const Route = createFileRoute("/_authed")({
   ssr: false,
   beforeLoad: async ({ context }) => {
     const me = await context.queryClient.ensureQueryData(meQueryOptions);
