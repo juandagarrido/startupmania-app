@@ -83,6 +83,11 @@ Admin (minimum slice of ADM-01…04)
    trigger `portal.link_auth_user` on `auth.users`; signed-in guard + no-access screen; `useMe()`.
 3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
    record create + nightly reconcile). Onboarding email with the portal link.
+   Code in, Oct 28: `portal_private.sync_applicant()` (mapping, SQL-tested) + edge function
+   `airtable-sync` + pg_cron nightly + `ops/airtable/on-application-created.js`. Airtable fills
+   blanks only; categories/opt-in set once at onboarding; unchecked consent → `expo_opt_in` false.
+   Onboarding email gated by `portal.settings.onboarding_emails_enabled` (off). Setup steps:
+   `supabase/functions/airtable-sync/README.md`.
 4. Directory + category editing for applicants.
 5. Provider signup/profile; publish flow; intro email on approval.
 6. Founder match inbox (approve/decline).
