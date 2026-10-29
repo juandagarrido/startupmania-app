@@ -1,6 +1,8 @@
 -- Build step 3: Airtable Applications → portal (person + startup org + applicant entitlement +
 -- starting categories). The edge function `airtable-sync` fetches records from Airtable and hands
 -- each one, raw, to portal_private.sync_applicant(); all mapping lives here so it's tested in SQL.
+-- Two triggers: at sign-in, when a login has no roles yet (looks up that email — instant access
+-- for new applicants; Airtable's free plan has no script automations), and a nightly reconcile.
 --
 -- Record shape: Airtable REST with returnFieldsByFieldId=true, i.e.
 --   {"id": "rec…", "createdTime": "…", "fields": {"fldl4hLg3TTkDHTcv": "a@b.com", …}}
@@ -158,8 +160,9 @@ grant execute on function portal_private.sync_applicant(jsonb) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Onboarding email ("your portal is ready", with the link). Sent by the same edge function,
--- once per person, only while the organizer switch is on — so turning it on at launch sends the
--- backlog to everyone who applied before, and nobody gets an email for a portal that isn't open.
+-- once per person who hasn't signed in yet, only while the organizer switch is on — so turning
+-- it on at launch sends the backlog to everyone who applied before, and nobody gets an email for
+-- a portal that isn't open.
 -- ---------------------------------------------------------------------------
 insert into portal.settings (key, value) values ('onboarding_emails_enabled', 'false'::jsonb)
 on conflict (key) do nothing;
@@ -182,9 +185,44 @@ language sql stable security definer set search_path = '' as $$
     and exists (select 1 from portal.entitlements e
                 where e.person_id = p.id and e.role = 'applicant' and e.revoked_at is null)
     and not exists (select 1 from portal_private.onboarding_emails o where o.person_id = p.id)
+    and p.auth_user_id is null              -- already signed in: they've found the portal
   order by p.created_at
   limit max_rows;
 $$;
 
 revoke execute on function portal_private.pending_onboarding_emails(int) from public, anon, authenticated;
 grant execute on function portal_private.pending_onboarding_emails(int) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Sign-in lookup throttle. A login with no roles asks the edge function to look its email up in
+-- Airtable; this decides whether that costs an Airtable call (free plan: 1,000 a month). No if the
+-- person is already an Airtable applicant (the nightly run keeps them current) or was looked up
+-- in the last minute.
+-- ---------------------------------------------------------------------------
+create table portal_private.airtable_lookups (
+  email        extensions.citext primary key,
+  looked_up_at timestamptz not null default now()
+);
+revoke all on portal_private.airtable_lookups from public, anon, authenticated;
+
+create or replace function portal_private.claim_airtable_lookup(p_email text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_email extensions.citext := nullif(btrim(p_email), '')::extensions.citext;
+begin
+  if v_email is null then return false; end if;
+  if exists (
+    select 1 from portal.people p
+    join portal.entitlements e on e.person_id = p.id
+    where p.email operator(extensions.=) v_email and e.role = 'applicant' and e.source = 'airtable'
+  ) then
+    return false;
+  end if;
+  insert into portal_private.airtable_lookups as l (email) values (v_email)
+  on conflict (email) do update set looked_up_at = now()
+    where l.looked_up_at < now() - interval '1 minute';
+  return found;
+end $$;
+
+revoke execute on function portal_private.claim_airtable_lookup(text) from public, anon, authenticated;
+grant execute on function portal_private.claim_airtable_lookup(text) to service_role;

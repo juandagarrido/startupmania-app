@@ -1,18 +1,22 @@
-// Build step 3: Airtable Applications → portal.
+// Build step 3: Airtable Applications → portal. Two callers:
 //
-//   POST {"recordId": "rec…"}  one application (Airtable automation on record create)
-//   POST {}                    every application (nightly reconcile, pg_cron)
+//   Signed-in user (Authorization: Bearer <their JWT>), from useMe() when their login has no
+//   roles yet: looks up *their own* email in Airtable and onboards any applications on the spot,
+//   so a new applicant has access seconds after applying. Throttled in SQL
+//   (claim_airtable_lookup): no Airtable call for known applicants, at most one a minute per email.
 //
-// Auth: header `x-sync-secret` must equal SYNC_SECRET (deployed with verify_jwt off — callers are
-// Airtable and pg_cron, not signed-in users). Mapping is all in SQL: each record goes to
-// portal_private.sync_applicant() as-is, over the function's direct DB connection (portal_private
-// isn't exposed through the Data API). Then any pending onboarding emails go out through Resend,
-// if organizers switched them on and RESEND_API_KEY / EMAIL_FROM are set.
+//   pg_cron, nightly (x-sync-secret: SYNC_SECRET): every application, then any pending onboarding
+//   emails through Resend (if organizers switched them on and RESEND_API_KEY / EMAIL_FROM are set).
+//
+// Deployed with verify_jwt off (pg_cron has no JWT); user tokens are checked against Supabase
+// Auth here. Mapping is all in SQL: each record goes to portal_private.sync_applicant() as-is,
+// over the function's direct DB connection (portal_private isn't exposed through the Data API).
 //
 // Secrets: AIRTABLE_PAT (read-only on the base), SYNC_SECRET, RESEND_API_KEY, EMAIL_FROM,
-// optional APP_URL. SUPABASE_DB_URL is provided by Supabase.
+// optional APP_URL. SUPABASE_DB_URL / SUPABASE_URL / SUPABASE_ANON_KEY are provided by Supabase.
 // Airtable's free plan allows 1,000 API calls a month: the reconcile costs one call per 100
-// applications, a single-record sync one call.
+// applications, a sign-in lookup one call.
+// Later (v2): the investor form's table gets looked up the same way.
 
 import postgres from "npm:postgres@3.4.5";
 import { onboardingEmail } from "../../../src/lib/copy.ts";
@@ -41,15 +45,22 @@ const FIELDS = [
   "fldWC8PdcjHdUPKcB",
   "fldsx9NbWMgcSRLfP",
 ];
+// Formulas can't use field IDs: this is the name of fldl4hLg3TTkDHTcv. Rename both together.
+const EMAIL_FIELD_NAME = "email";
 
 type AirtableRecord = { id: string; createdTime: string; fields: Record<string, unknown> };
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
 
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { ...cors, "content-type": "application/json" },
   });
 }
 
@@ -61,7 +72,22 @@ function secretMatches(given: string | null) {
   return diff === 0;
 }
 
-async function fetchRecords(recordId?: string): Promise<AirtableRecord[]> {
+/** The signed-in user's confirmed email, or null if the token isn't a valid login. */
+async function verifiedEmail(req: Request): Promise<string | null> {
+  const authorization = req.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) return null;
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
+    headers: {
+      authorization,
+      apikey: req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+    },
+  });
+  if (!res.ok) return null;
+  const user = (await res.json()) as { email?: string; email_confirmed_at?: string | null };
+  return user.email && user.email_confirmed_at ? user.email.trim().toLowerCase() : null;
+}
+
+async function fetchRecords(filterByFormula?: string): Promise<AirtableRecord[]> {
   const records: AirtableRecord[] = [];
   let offset: string | undefined;
   do {
@@ -69,7 +95,7 @@ async function fetchRecords(recordId?: string): Promise<AirtableRecord[]> {
     url.searchParams.set("returnFieldsByFieldId", "true");
     url.searchParams.set("pageSize", "100");
     for (const f of FIELDS) url.searchParams.append("fields[]", f);
-    if (recordId) url.searchParams.set("filterByFormula", `RECORD_ID()='${recordId}'`);
+    if (filterByFormula) url.searchParams.set("filterByFormula", filterByFormula);
     if (offset) url.searchParams.set("offset", offset);
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${Deno.env.get("AIRTABLE_PAT")}` },
@@ -80,6 +106,26 @@ async function fetchRecords(recordId?: string): Promise<AirtableRecord[]> {
     offset = page.offset;
   } while (offset);
   return records;
+}
+
+async function syncRecords(records: AirtableRecord[]) {
+  const counts: Record<string, number> = {};
+  const problems: unknown[] = [];
+  for (const rec of records) {
+    try {
+      const [{ r }] = await sql<{ r: Record<string, unknown> }[]>`
+        select portal_private.sync_applicant(${JSON.stringify(rec)}::text::jsonb) as r`;
+      const status = String(r.status);
+      counts[status] = (counts[status] ?? 0) + 1;
+      if (status === "skipped" || r.unknown_categories) problems.push(r);
+    } catch (e) {
+      counts.error = (counts.error ?? 0) + 1;
+      problems.push({ record_id: rec.id, error: String(e) });
+      console.error(`sync ${rec.id}:`, e);
+    }
+  }
+  if (problems.length) console.warn("airtable-sync problems", JSON.stringify(problems));
+  return { counts, problems };
 }
 
 async function sendOnboardingEmails() {
@@ -120,45 +166,36 @@ async function sendOnboardingEmails() {
   return { pending: pending.length, sent, failed: failed.length };
 }
 
-Deno.serve(async (req) => {
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  if (!secretMatches(req.headers.get("x-sync-secret"))) return json({ error: "unauthorized" }, 401);
-
-  let body: { recordId?: unknown } = {};
-  try {
-    body = await req.json();
-  } catch {
-    // empty body → full reconcile
-  }
-  const recordId = typeof body.recordId === "string" ? body.recordId : undefined;
-  if (recordId !== undefined && !/^rec[A-Za-z0-9]{14}$/.test(recordId)) {
-    return json({ error: "recordId must be an Airtable record id" }, 400);
-  }
-
-  const records = await fetchRecords(recordId);
-  const counts: Record<string, number> = {};
-  const problems: unknown[] = [];
-  for (const rec of records) {
-    try {
-      const [{ r }] = await sql<{ r: Record<string, unknown> }[]>`
-        select portal_private.sync_applicant(${JSON.stringify(rec)}::text::jsonb) as r`;
-      const status = String(r.status);
-      counts[status] = (counts[status] ?? 0) + 1;
-      if (status === "skipped" || r.unknown_categories) problems.push(r);
-    } catch (e) {
-      counts.error = (counts.error ?? 0) + 1;
-      problems.push({ record_id: rec.id, error: String(e) });
-      console.error(`sync ${rec.id}:`, e);
-    }
-  }
-  if (problems.length) console.warn("airtable-sync problems", JSON.stringify(problems));
-
+async function reconcile() {
+  const records = await fetchRecords();
+  const { counts, problems } = await syncRecords(records);
   const emails = await sendOnboardingEmails();
-  return json({
-    mode: recordId ? "record" : "reconcile",
-    records: records.length,
-    counts,
-    problems,
-    emails,
-  });
+  return json({ mode: "reconcile", records: records.length, counts, problems, emails });
+}
+
+async function lookUp(email: string) {
+  // The address goes into an Airtable formula string; quotes/backslashes are never in real
+  // sign-in emails, so refuse rather than escape.
+  if (/['"\\]/.test(email)) return json({ mode: "lookup", synced: 0 });
+  const [{ go }] = await sql<{ go: boolean }[]>`
+    select portal_private.claim_airtable_lookup(${email}) as go`;
+  if (!go) return json({ mode: "lookup", synced: 0, skipped: true });
+
+  const records = await fetchRecords(`LOWER(TRIM({${EMAIL_FIELD_NAME}}))='${email}'`);
+  const { counts } = await syncRecords(records);
+  return json({ mode: "lookup", synced: (counts.created ?? 0) + (counts.updated ?? 0) });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  try {
+    if (secretMatches(req.headers.get("x-sync-secret"))) return await reconcile();
+    const email = await verifiedEmail(req);
+    if (email) return await lookUp(email);
+    return json({ error: "unauthorized" }, 401);
+  } catch (e) {
+    console.error("airtable-sync:", e);
+    return json({ error: "sync failed" }, 502);
+  }
 });

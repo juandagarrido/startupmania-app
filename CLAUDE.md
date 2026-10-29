@@ -83,11 +83,17 @@ Admin (minimum slice of ADM-01…04)
    trigger `portal.link_auth_user` on `auth.users`; signed-in guard + no-access screen; `useMe()`.
 3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
    record create + nightly reconcile). Onboarding email with the portal link.
-   Code in, Oct 28: `portal_private.sync_applicant()` (mapping, SQL-tested) + edge function
-   `airtable-sync` + pg_cron nightly + `ops/airtable/on-application-created.js`. Airtable fills
-   blanks only; categories/opt-in set once at onboarding; unchecked consent → `expo_opt_in` false.
+   Code in, Oct 29: `portal_private.sync_applicant()` (mapping, SQL-tested) + edge function
+   `airtable-sync`, called (a) by the app at sign-in when a login has no roles (looks up that
+   email → instant access; Airtable is on the free plan, which has no script automations) and
+   (b) by pg_cron nightly. Airtable fills blanks only; categories/opt-in set once at onboarding;
+   unchecked consent → `expo_opt_in` false (pending Juanda's call).
    Onboarding email gated by `portal.settings.onboarding_emails_enabled` (off). Setup steps:
    `supabase/functions/airtable-sync/README.md`.
+   Who-is-who at sign-in (agreed Oct 29): only Airtable/Bevy say what someone *is*. Applicants
+   (now) and investors (v2 Airtable form) are looked up by email; attendees come from Bevy (API
+   or order-ID claim); providers self-select in onboarding but stay unpublished until paid/approved;
+   anyone else gets a plain account.
 4. Directory + category editing for applicants.
 5. Provider signup/profile; publish flow; intro email on approval.
 6. Founder match inbox (approve/decline).
@@ -115,10 +121,10 @@ Admin (minimum slice of ADM-01…04)
 - **Domain hookup** for `app.startupmania.org` (host: Netlify, decided Oct 27). The app is Netlify
   project `startupmania-app` (→ `startupmania-app.netlify.app`) in Juanda's team. Netlify refuses
   the custom domain there: startupmania.org's Netlify DNS zone is in Rob's team, and Netlify blocks
-  any subdomain of it on another team (no CNAME/TXT workaround). Two free ways out (Oct 28, Rob
-  checking which): (a) Rob adds Juanda to his team → transfer the project there and add the domain;
-  (b) Rob drag-deploys `ops/netlify-forwarder` (one `_redirects` proxy rule to startupmania-app)
-  as a site in his team and adds `app.startupmania.org` to it. DNS for startupmania.org is
+  any subdomain of it on another team (no CNAME/TXT workaround). Plan (Oct 29 — adding Juanda to
+  Rob's team would cost Rob a paid seat): Rob drag-deploys `ops/netlify-forwarder` (one
+  `_redirects` proxy rule to startupmania-app) as a site in his team and adds
+  `app.startupmania.org` to it. DNS for startupmania.org is
   managed in **Netlify DNS** (registrar Gandi, NS1 nameservers); Rob makes changes himself and
   won't share credentials — send him exact records (type, name, value, TTL, action). Resend's
   sending-domain records (on `mail.startupmania.org`) go in the same request.
@@ -126,6 +132,6 @@ Admin (minimum slice of ADM-01…04)
 ## People
 
 - Brittany (brittany@incitefulapp.com) — product, Expo, requirements.
-- Rob Zweig — stakeholder, UX feedback, Airtable owner, domain.
+- Rob Zweig — stakeholder, UX feedback, Airtable owner (free plan), domain.
 - Sid — Bevy/HQ contact, marketing. Raj — chapter director, pricing, Lovable owner.
 - Dan — design. Maria Gracia — investors (v2).

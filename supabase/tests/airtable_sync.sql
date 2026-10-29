@@ -154,6 +154,21 @@ begin
   select person_id from portal_private.pending_onboarding_emails() where lower(email) = 'ada@example.com';
   assert (select array_agg(email) from portal_private.pending_onboarding_emails()) = '{linus@example.com}', 'emails: sent once';
   assert (select count(*) from portal_private.pending_onboarding_emails(0)) = 0, 'emails: limit';
+  -- Linus signs in before the email goes out: no "your portal is ready" email.
+  insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d4', 'linus@example.com');
+  assert (select count(*) from portal_private.pending_onboarding_emails()) = 0, 'emails: signed-in skipped';
+end $$;
+
+-- 7b. Sign-in lookup throttle.
+do $$
+begin
+  assert not portal_private.claim_airtable_lookup('ADA@example.com'), 'lookup: known applicant → no call';
+  assert not portal_private.claim_airtable_lookup('Grace@example.com'), 'lookup: revoked applicant → no call';
+  assert not portal_private.claim_airtable_lookup(' '), 'lookup: blank → no call';
+  assert portal_private.claim_airtable_lookup('stranger@example.com'), 'lookup: unknown → call';
+  assert not portal_private.claim_airtable_lookup('Stranger@Example.com'), 'lookup: again within a minute → no call';
+  update portal_private.airtable_lookups set looked_up_at = now() - interval '2 minutes';
+  assert portal_private.claim_airtable_lookup('stranger@example.com'), 'lookup: after a minute → call';
 end $$;
 
 -- 8. Not callable by signed-in users or anon.
@@ -163,6 +178,7 @@ begin
   assert not has_function_privilege('anon', 'portal_private.sync_applicant(jsonb)', 'execute'), 'grant: anon';
   assert not has_function_privilege('authenticated', 'portal_private.pending_onboarding_emails(int)', 'execute'), 'grant: emails';
   assert not has_table_privilege('authenticated', 'portal_private.onboarding_emails', 'select'), 'grant: table';
+  assert not has_function_privilege('authenticated', 'portal_private.claim_airtable_lookup(text)', 'execute'), 'grant: lookup';
 end $$;
 
 \echo airtable_sync: all assertions passed
