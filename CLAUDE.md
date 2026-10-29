@@ -87,14 +87,15 @@ Admin (minimum slice of ADM-01…04)
    `airtable-sync`, called (a) by the app at sign-in when a login has no roles (looks up that
    email → instant access; Airtable is on the free plan, which has no script automations) and
    (b) by pg_cron nightly. Airtable fills blanks only; categories/opt-in set once at onboarding;
-   unchecked consent → `expo_opt_in` false (pending Juanda's call).
+   unchecked consent → `expo_opt_in` false (confirmed Oct 29: no tick, no matching).
    Onboarding email gated by `portal.settings.onboarding_emails_enabled` (off). Setup steps:
    `supabase/functions/airtable-sync/README.md`.
    Who-is-who at sign-in (agreed Oct 29): only Airtable/Bevy say what someone *is*. Applicants
    (now) and investors (v2 Airtable form) are looked up by email; attendees come from Bevy (API
    or order-ID claim); providers self-select in onboarding but stay unpublished until paid/approved;
    anyone else gets a plain account.
-4. Directory + category editing for applicants.
+4. Directory + category editing for applicants. Include an opt-in switch for Expo matching
+   (`people.expo_opt_in`, already self-editable) so people who didn't tick consent can join later.
 5. Provider signup/profile; publish flow; intro email on approval.
 6. Founder match inbox (approve/decline).
 7. Thin admin.
