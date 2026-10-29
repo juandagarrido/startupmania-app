@@ -1,6 +1,6 @@
 -- Nightly Airtable → portal reconcile: pg_cron calls the airtable-sync edge function (pg_net).
--- Catches anything the Airtable "record created" automation missed and fills blanks later edited
--- in Airtable. Free and in-DB, no external scheduler.
+-- Onboards every application, including people who haven't signed in yet (sign-in does its own
+-- lookup), and fills blanks later edited in Airtable. Free and in-DB, no external scheduler.
 --
 -- The URL and the shared secret come from Vault at run time, so neither is in git. Set them once
 -- (dashboard SQL editor), using the same secret as the function's SYNC_SECRET:
