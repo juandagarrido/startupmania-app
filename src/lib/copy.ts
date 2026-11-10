@@ -37,6 +37,24 @@ export const noAccess = {
   signOut: "Sign out and try another email",
 };
 
+// DRAFT — emailed once to each applicant when organizers switch onboarding emails on
+// (supabase/functions/airtable-sync, which imports this file). Plain text; no links but the app's.
+export const onboardingEmail = {
+  subject: "Your Startup Mania portal is ready",
+  body: (firstName: string | null, appUrl: string) =>
+    [
+      `Hi ${firstName ?? "there"},`,
+      "",
+      "Thanks for applying to Startup Mania 3. While we review applications, you can already use " +
+        "the Startup Mania portal: pick the kinds of help your startup needs and we'll connect you " +
+        "with Services Expo providers who offer it. You decide which introductions happen.",
+      "",
+      `Sign in with this email address at ${appUrl}. We'll email you a 6-digit code — no password.`,
+      "",
+      "Startup Grind Chicago",
+    ].join("\n"),
+};
+
 export const notFound = {
   title: "404",
   body: "That page doesn't exist.",

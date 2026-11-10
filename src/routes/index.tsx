@@ -23,10 +23,8 @@ function SignIn() {
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false },
-    });
+    // New emails must get a login too: Airtable is only checked after sign-in (useMe).
+    const { error } = await supabase.auth.signInWithOtp({ email });
     setBusy(false);
     if (error) {
       toast.error(error.message);

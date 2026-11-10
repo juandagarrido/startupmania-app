@@ -15,6 +15,47 @@ export type Me = {
   roles: Role[];
 };
 
+async function loadPerson(userId: string, email: string): Promise<Me> {
+  const { data, error } = await supabase
+    .from("people")
+    .select(
+      "id, email, first_name, last_name, entitlements!entitlements_person_id_fkey(role, revoked_at)",
+    )
+    .eq("auth_user_id", userId)
+    .is("entitlements.revoked_at", null)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return { userId, email, person: null, roles: [] };
+
+  return {
+    userId,
+    email,
+    person: {
+      id: data.id,
+      email: data.email,
+      firstName: data.first_name,
+      lastName: data.last_name,
+    },
+    roles: [...new Set(data.entitlements.map((e) => e.role))],
+  };
+}
+
+/**
+ * No roles yet: ask the airtable-sync function to look this login's email up in Airtable, so
+ * someone who applied minutes ago gets in now instead of after the nightly sync. True if it
+ * onboarded anything. Failures just leave the "no access yet" screen up.
+ */
+async function lookUpApplication(): Promise<boolean> {
+  const { data, error } = await supabase.functions.invoke<{ synced?: number }>("airtable-sync", {
+    body: {},
+  });
+  if (error) {
+    console.warn("Airtable lookup failed", error);
+    return false;
+  }
+  return (data?.synced ?? 0) > 0;
+}
+
 /** The signed-in person and their active roles; null when signed out. */
 export const meQueryOptions = queryOptions({
   queryKey: ["me"],
@@ -24,28 +65,11 @@ export const meQueryOptions = queryOptions({
     const user = auth.session?.user;
     if (!user) return null;
 
-    const { data, error } = await supabase
-      .from("people")
-      .select(
-        "id, email, first_name, last_name, entitlements!entitlements_person_id_fkey(role, revoked_at)",
-      )
-      .eq("auth_user_id", user.id)
-      .is("entitlements.revoked_at", null)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) return { userId: user.id, email: user.email ?? "", person: null, roles: [] };
-
-    return {
-      userId: user.id,
-      email: user.email ?? "",
-      person: {
-        id: data.id,
-        email: data.email,
-        firstName: data.first_name,
-        lastName: data.last_name,
-      },
-      roles: [...new Set(data.entitlements.map((e) => e.role))],
-    };
+    const me = await loadPerson(user.id, user.email ?? "");
+    if (me.person && me.roles.length === 0 && (await lookUpApplication())) {
+      return loadPerson(user.id, user.email ?? "");
+    }
+    return me;
   },
 });
 
