@@ -78,3 +78,51 @@ export const expo = {
 
   directoryClosed: "The Services Expo directory is closed.", // DRAFT
 };
+
+export const nav = {
+  home: "Home",
+  directory: "Directory",
+};
+
+// DRAFT — /home.
+export const home = {
+  greeting: (firstName: string | null) => (firstName ? `Hi ${firstName}` : "Welcome"),
+  intro:
+    "Startup Mania's Services Expo connects founders with service providers — lawyers, " +
+    "accountants, recruiters and more — who work with early-stage startups.",
+  browseDirectory: "Browse the directory",
+  notFounder: "Browse the Services Expo directory to see the providers taking part this year.",
+};
+
+// DRAFT — category editing + matching opt-in (EXPO-04/07/08), on /home for applicants.
+export const expoPrefs = {
+  title: "What does your startup need help with?",
+  body:
+    "Pick the kinds of support you're looking for. When a provider offering it joins, " +
+    "we'll suggest a match — nothing is shared until you approve it.",
+  saveError: "Couldn't save that change. Try again.",
+  optInLabel: "Match me with Expo providers",
+  optInOn: "You'll get match suggestions for the categories you picked. You approve each one.",
+  optInOff:
+    "Matching is off, so you won't get suggestions. You can still browse the directory, " +
+    "and switch matching on any time.",
+  noCategories: "Pick at least one category to get matches.",
+  closed: "Expo matching has closed for this year. You can still see what you picked.",
+};
+
+// DRAFT — /directory.
+export const directory = {
+  title: "Services Expo directory",
+  intro: "Providers offering help to Startup Mania founders.",
+  search: "Search providers",
+  all: "All",
+  mine: "My categories",
+  freeConsultation: "Free consultation",
+  whoWeServe: "Who they serve",
+  proofPoints: "Track record",
+  visit: "Visit website",
+  empty: "Providers are joining now. Check back soon.",
+  noResults: "No providers match. Try another category or search.",
+  noAccess: "The directory is open to applicants, attendees and providers.",
+  loadError: "Couldn't load the directory. Refresh to try again.",
+};
