@@ -1,9 +1,10 @@
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { Link, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { meQueryOptions, useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
-import { appShell, noAccess } from "@/lib/copy";
+import { appShell, nav, noAccess } from "@/lib/copy";
+import { canSeeDirectory } from "@/lib/expo";
 
 async function signOut() {
   await supabase.auth.signOut();
@@ -33,7 +34,28 @@ function AppLayout() {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between py-2">
-        <span className="font-display text-lg font-bold">{appShell.name}</span>
+        <div className="flex items-center gap-5">
+          <span className="font-display text-lg font-bold">{appShell.name}</span>
+          {hasAccess && me && canSeeDirectory(me.roles) && (
+            <nav className="flex gap-4 text-sm">
+              {(
+                [
+                  ["/home", nav.home],
+                  ["/directory", nav.directory],
+                ] as const
+              ).map(([to, label]) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="text-muted-foreground"
+                  activeProps={{ className: "font-medium text-foreground" }}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </div>
         <button className="text-sm text-muted-foreground" onClick={signOut}>
           {appShell.signOut}
         </button>

@@ -100,6 +100,11 @@ Admin (minimum slice of ADM-01…04)
    anyone else gets a plain account.
 4. Directory + category editing for applicants. Include an opt-in switch for Expo matching
    (`people.expo_opt_in`, already self-editable) so people who didn't tick consent can join later.
+   Built Nov 12 (migration `20261112000000_expo_directory_categories` **not yet applied to live**):
+   `/home` has the category picker + opt-in switch (founders only), `/directory` lists published
+   providers (search + category filter). Matchable = `expo_opt_in` AND active `applicant`/
+   `competing_founder` (`portal_private.expo_matchable`); opting in backfills matches; opting out
+   stops new ones and keeps pending. Only founders can add categories; anyone can remove their own.
 5. Provider signup/profile; publish flow; intro email on approval.
 6. Founder match inbox (approve/decline).
 7. Thin admin.

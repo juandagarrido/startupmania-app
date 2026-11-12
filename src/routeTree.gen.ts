@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as AuthedDirectoryRouteImport } from './routes/_authed.directory'
 import { Route as AuthedHomeRouteImport } from './routes/_authed.home'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,6 +23,11 @@ const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedDirectoryRoute = AuthedDirectoryRouteImport.update({
+  id: '/directory',
+  path: '/directory',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedHomeRoute = AuthedHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -30,24 +36,27 @@ const AuthedHomeRoute = AuthedHomeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/directory': typeof AuthedDirectoryRoute
   '/home': typeof AuthedHomeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/directory': typeof AuthedDirectoryRoute
   '/home': typeof AuthedHomeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
+  '/_authed/directory': typeof AuthedDirectoryRoute
   '/_authed/home': typeof AuthedHomeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/home'
+  fullPaths: '/' | '/directory' | '/home'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/home'
-  id: '__root__' | '/' | '/_authed' | '/_authed/home'
+  to: '/' | '/directory' | '/home'
+  id: '__root__' | '/' | '/_authed' | '/_authed/directory' | '/_authed/home'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -71,6 +80,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/directory': {
+      id: '/_authed/directory'
+      path: '/directory'
+      fullPath: '/directory'
+      preLoaderRoute: typeof AuthedDirectoryRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/home': {
       id: '/_authed/home'
       path: '/home'
@@ -82,10 +98,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedDirectoryRoute: typeof AuthedDirectoryRoute
   AuthedHomeRoute: typeof AuthedHomeRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedDirectoryRoute: AuthedDirectoryRoute,
   AuthedHomeRoute: AuthedHomeRoute,
 }
 

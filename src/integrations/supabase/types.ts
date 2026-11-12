@@ -573,9 +573,7 @@ export type Database = {
     };
     Functions: {
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
-      current_person_id: { Args: Record<PropertyKey, never>; Returns: string };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
-      has_role: { Args: { r: Database["portal"]["Enums"]["role"] }; Returns: boolean };
     };
     Enums: {
       entitlement_source: "airtable" | "bevy" | "manual" | "stripe";
