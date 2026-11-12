@@ -74,22 +74,26 @@ Services Expo (EXPO-01…17)
 Admin (minimum slice of ADM-01…04)
 - See people, roles, payment source; grant/revoke entitlements manually; connect people ↔ orgs;
   set `expo_match_close_at`; list providers with zero matches; list provider suggestions.
-- Admin = `admin` entitlement for now. Configurable roles (ADM-01) later.
+- Admin = `admin` entitlement for now. Configurable roles (ADM-01) later. First admin: Juanda
+  (`juanda@aldea.community`, `manual`, granted Nov 12).
 
 ## Build order
 
 1. ~~Apply migration, seed `support_categories` from the live Airtable field options, gen types.~~ Done Oct 26.
 2. ~~Auth + `people` row creation on first sign-in (match by email; link `auth_user_id`).~~ Done Oct 26:
    trigger `portal.link_auth_user` on `auth.users`; signed-in guard + no-access screen; `useMe()`.
-3. Airtable → Supabase applicant sync (edge function or server route; Airtable automation on
-   record create + nightly reconcile). Onboarding email with the portal link.
-   Code in, Oct 29: `portal_private.sync_applicant()` (mapping, SQL-tested) + edge function
-   `airtable-sync`, called (a) by the app at sign-in when a login has no roles (looks up that
-   email → instant access; Airtable is on the free plan, which has no script automations) and
-   (b) by pg_cron nightly. Airtable fills blanks only; categories/opt-in set once at onboarding;
-   unchecked consent → `expo_opt_in` false (confirmed Oct 29: no tick, no matching).
-   Onboarding email gated by `portal.settings.onboarding_emails_enabled` (off). Setup steps:
+3. ~~Airtable → Supabase applicant sync. Onboarding email with the portal link.~~ Live Nov 12:
+   `portal_private.sync_applicant()` (mapping, SQL-tested) + edge function `airtable-sync`
+   (deployed, JWT check off, checks tokens itself), called (a) by the app at sign-in when a login
+   has no roles (looks up that email → instant access; Airtable's free plan has no script
+   automations) and (b) by pg_cron nightly at 08:17 UTC (secret + URL in Vault). Airtable fills
+   blanks only; categories/opt-in set once at onboarding; unchecked consent → `expo_opt_in` false.
+   Onboarding email gated by `portal.settings.onboarding_emails_enabled` (**off**; needs function
+   secrets `RESEND_API_KEY` + `EMAIL_FROM` before turning on). Setup:
    `supabase/functions/airtable-sync/README.md`.
+   Sign-in email: 6-digit code only (`{{ .Token }}`, no link), sent by Supabase through Resend SMTP
+   from `hello@mail.startupmania.org` (Resend domain verified Nov 11; free tier 100/day, auth limit
+   30/hour). Sign-in creates a login for any email; Airtable/entitlements decide access.
    Who-is-who at sign-in (agreed Oct 29): only Airtable/Bevy say what someone *is*. Applicants
    (now) and investors (v2 Airtable form) are looked up by email; attendees come from Bevy (API
    or order-ID claim); providers self-select in onboarding but stay unpublished until paid/approved;
