@@ -22,10 +22,25 @@ function Home() {
 
       {founder && <ExpoPreferences personId={me.person.id} />}
 
+      {me.roles.includes("provider") && (
+        <Link to="/provider" className="block space-y-1 rounded-xl border bg-card p-5">
+          <span className="block font-display text-lg font-semibold">{home.providerCard}</span>
+          <span className="block text-sm text-muted-foreground">{home.providerCardBody}</span>
+        </Link>
+      )}
+
       {canSeeDirectory(me.roles) && (
         <Button asChild variant="outline">
           <Link to="/directory">{home.browseDirectory}</Link>
         </Button>
+      )}
+
+      {!me.roles.includes("provider") && (
+        <p className="text-sm text-muted-foreground">
+          <Link to="/provider" className="underline underline-offset-4">
+            {home.becomeProvider}
+          </Link>
+        </p>
       )}
     </div>
   );

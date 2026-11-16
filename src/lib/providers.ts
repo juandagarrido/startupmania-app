@@ -1,0 +1,139 @@
+import { queryOptions } from "@tanstack/react-query";
+
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+export type ProviderLevel = Database["portal"]["Enums"]["provider_level"];
+
+export type ProviderProfile = {
+  id: string;
+  businessName: string;
+  level: ProviderLevel;
+  whatWeDo: string;
+  whoWeServe: string;
+  linkUrl: string;
+  offersFreeConsultation: boolean;
+  consultationDetails: string;
+  proofPoints: string;
+  categories: string[];
+  publishedAt: string | null;
+};
+
+export type ProviderForm = Omit<ProviderProfile, "id" | "publishedAt"> & {
+  firstName: string;
+  lastName: string;
+  capacityConfirmed: boolean;
+};
+
+/** The signed-in person's own listing (EXPO-02), or null before they've submitted one. */
+export const myProviderQuery = (personId: string) =>
+  queryOptions({
+    queryKey: ["my_provider", personId],
+    queryFn: async (): Promise<ProviderProfile | null> => {
+      const { data, error } = await supabase
+        .from("providers")
+        .select(
+          "id, level, what_we_do, who_we_serve, link_url, offers_free_consultation, consultation_details, proof_points, published_at, organizations(name), provider_categories(category)",
+        )
+        .eq("person_id", personId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return {
+        id: data.id,
+        businessName: data.organizations?.name ?? "",
+        level: data.level,
+        whatWeDo: data.what_we_do,
+        whoWeServe: data.who_we_serve,
+        linkUrl: data.link_url,
+        offersFreeConsultation: data.offers_free_consultation,
+        consultationDetails: data.consultation_details ?? "",
+        proofPoints: data.proof_points ?? "",
+        categories: data.provider_categories.map((c) => c.category),
+        publishedAt: data.published_at,
+      };
+    },
+  });
+
+/** Why a save was refused, when the DB says so in a way worth showing. */
+export type SaveProblem = "levelLocked" | "closed" | "other";
+
+/**
+ * Creates or updates the listing (and the provider's business org + membership) in one call.
+ * The DB validates everything again and always leaves new listings unpublished.
+ */
+export async function saveProvider(f: ProviderForm): Promise<SaveProblem | null> {
+  const { error } = await supabase.rpc("save_provider_profile", {
+    p_first_name: f.firstName,
+    p_last_name: f.lastName,
+    p_business_name: f.businessName,
+    p_level: f.level,
+    p_what_we_do: f.whatWeDo,
+    p_who_we_serve: f.whoWeServe,
+    p_link_url: f.linkUrl,
+    p_offers_free_consultation: f.offersFreeConsultation,
+    p_consultation_details: f.consultationDetails,
+    p_proof_points: f.proofPoints,
+    p_capacity_confirmed: f.capacityConfirmed,
+    p_categories: f.categories,
+  });
+  if (!error) return null;
+  console.error(error);
+  if (error.message.includes("level is set by organizers")) return "levelLocked";
+  if (error.message.includes("Expo is closed")) return "closed";
+  return "other";
+}
+
+/** Same check the DB makes: something that looks like a web address. */
+export function looksLikeUrl(value: string) {
+  const v = value.trim();
+  return /^(https?:\/\/)?[^\s/]+\.[^\s/]+(\/\S*)?$/i.test(v);
+}
+
+export type AdminProvider = {
+  id: string;
+  businessName: string;
+  contactName: string;
+  contactEmail: string;
+  level: ProviderLevel;
+  linkUrl: string;
+  categories: string[];
+  createdAt: string;
+  publishedAt: string | null;
+};
+
+/** Every listing, pending first (admins can read all providers through RLS). */
+export const adminProvidersQuery = queryOptions({
+  queryKey: ["admin_providers"],
+  queryFn: async (): Promise<AdminProvider[]> => {
+    const { data, error } = await supabase
+      .from("providers")
+      .select(
+        "id, level, link_url, created_at, published_at, organizations(name), people(email, first_name, last_name), provider_categories(category)",
+      )
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data
+      .map((p) => ({
+        id: p.id,
+        businessName: p.organizations?.name ?? "",
+        contactName: [p.people?.first_name, p.people?.last_name].filter(Boolean).join(" "),
+        contactEmail: p.people?.email ?? "",
+        level: p.level,
+        linkUrl: p.link_url,
+        categories: p.provider_categories.map((c) => c.category),
+        createdAt: p.created_at,
+        publishedAt: p.published_at,
+      }))
+      .sort((a, b) => Number(a.publishedAt !== null) - Number(b.publishedAt !== null));
+  },
+});
+
+/** Organizer action: publish (grants the provider role) or unpublish (revokes it). */
+export async function setProviderPublished(providerId: string, published: boolean) {
+  const { error } = await supabase.rpc("admin_set_provider_published", {
+    p_provider: providerId,
+    p_published: published,
+  });
+  if (error) throw error;
+}

@@ -1,0 +1,29 @@
+# expo-intro-emails
+
+Services Expo introduction emails (build step 5, EXPO-11). When a founder approves a match, the
+database records an introduction (`portal.introductions`); this function emails the provider the
+founder's name, email and startup, with Reply-To set to the founder. Copy: `introEmail` in
+`src/lib/copy.ts` (ends with "Created by Inciteful"). Rules and queue:
+`supabase/migrations/20261116180000_expo_providers.sql`, tests in `supabase/tests/expo_providers.sql`.
+
+How it runs: a pg_cron job (`expo-intro-emails`, every 5 minutes) calls this function only when an
+intro email is waiting **and** `intro_emails_enabled` is on. So nothing runs, and nothing is sent,
+until organizers switch it on. Approvals made while it's off are queued and go out once it's on.
+
+Limits: 25 per run, 60 per 24 hours (Resend free tier is 100/day and also carries sign-in codes).
+A failed send is retried up to 5 times, 10 minutes apart. Delivery log:
+`portal_private.intro_emails` (sent time, Resend id, attempts, last error).
+
+## Setup (not done yet — ask Juanda first)
+
+1. Function secrets (shared by all functions in the project): `RESEND_API_KEY`, `EMAIL_FROM`
+   (e.g. `Startup Mania <hello@mail.startupmania.org>`). `SYNC_SECRET` already exists (airtable-sync).
+2. Deploy with JWT verification off (only pg_cron calls it, with the shared secret):
+   `npx supabase functions deploy expo-intro-emails --no-verify-jwt --project-ref nypoyjirtyqrjfhdgbho`
+   (it imports `src/lib/copy.ts`, which the CLI bundles).
+3. Vault entry for the cron job (SQL editor):
+   `select vault.create_secret('https://nypoyjirtyqrjfhdgbho.supabase.co/functions/v1/expo-intro-emails', 'expo_intro_emails_url');`
+4. Switch on: `update portal.settings set value = 'true' where key = 'intro_emails_enabled';`
+
+Check what's waiting: `select * from portal_private.pending_intro_emails();`
+Check what went out: `select * from portal_private.intro_emails order by last_attempt_at desc;`

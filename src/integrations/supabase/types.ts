@@ -101,20 +101,17 @@ export type Database = {
       };
       introductions: {
         Row: {
-          email_id: string | null;
+          created_at: string;
           match_id: string;
-          sent_at: string;
         };
         ComputedFields: never;
         Insert: {
-          email_id?: string | null;
+          created_at?: string;
           match_id: string;
-          sent_at?: string;
         };
         Update: {
-          email_id?: string | null;
+          created_at?: string;
           match_id?: string;
-          sent_at?: string;
         };
         Relationships: [
           {
@@ -572,8 +569,29 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_set_provider_published: {
+        Args: { p_provider: string; p_published: boolean };
+        Returns: string;
+      };
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      save_provider_profile: {
+        Args: {
+          p_business_name: string;
+          p_capacity_confirmed: boolean;
+          p_categories: string[];
+          p_consultation_details: string;
+          p_first_name: string;
+          p_last_name: string;
+          p_level: Database["portal"]["Enums"]["provider_level"];
+          p_link_url: string;
+          p_offers_free_consultation: boolean;
+          p_proof_points: string;
+          p_what_we_do: string;
+          p_who_we_serve: string;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       entitlement_source: "airtable" | "bevy" | "manual" | "stripe";

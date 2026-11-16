@@ -98,14 +98,26 @@ Admin (minimum slice of ADM-01…04)
    (now) and investors (v2 Airtable form) are looked up by email; attendees come from Bevy (API
    or order-ID claim); providers self-select in onboarding but stay unpublished until paid/approved;
    anyone else gets a plain account.
-4. Directory + category editing for applicants. Include an opt-in switch for Expo matching
+4. ~~Directory + category editing for applicants.~~ Live Nov 16. Include an opt-in switch for Expo matching
    (`people.expo_opt_in`, already self-editable) so people who didn't tick consent can join later.
-   Built Nov 12 (migration `20261112000000_expo_directory_categories` **not yet applied to live**):
+   Built Nov 12, migration `20261112000000_expo_directory_categories` applied to live Nov 16:
    `/home` has the category picker + opt-in switch (founders only), `/directory` lists published
    providers (search + category filter). Matchable = `expo_opt_in` AND active `applicant`/
    `competing_founder` (`portal_private.expo_matchable`); opting in backfills matches; opting out
    stops new ones and keeps pending. Only founders can add categories; anyone can remove their own.
-5. Provider signup/profile; publish flow; intro email on approval.
+5. Provider signup/profile; publish flow; intro email on approval. Built Nov 16 (migration
+   `20261116180000_expo_providers` **not yet applied to live**; function `expo-intro-emails` not
+   deployed). `/provider`: any signed-in person can submit a listing (plain accounts reach it from
+   the no-access screen); it stays unpublished, with no role and no directory access, until an
+   organizer publishes it. Providers write only through `portal.save_provider_profile` (creates
+   the `service_business` org + membership); direct writes to `providers`/`provider_categories`
+   are closed, so `published_at` and (once published) `level` are organizer-controlled. Publish:
+   `/admin` (admins) or `select portal_private.set_provider_published('<id>', true)` in the SQL
+   editor; sets `published_at` + grants `provider` (source `manual`, ref `provider:<id>`).
+   Payment-agnostic. Approval → `introductions` row (trigger; approvals are final, `decided_at`
+   stamped) → `expo-intro-emails` emails the provider (Reply-To founder), via pg_cron every 5 min
+   only while intros wait and `portal.settings.intro_emails_enabled` is on (**off**). 60/day cap.
+   Setup: `supabase/functions/expo-intro-emails/README.md`.
 6. Founder match inbox (approve/decline).
 7. Thin admin.
 8. Bevy: poll or webhook → `entitlements`. Fallback: order-ID claim during setup (PROF-02).
