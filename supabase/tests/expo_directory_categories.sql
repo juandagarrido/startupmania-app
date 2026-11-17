@@ -17,18 +17,18 @@ update portal.people set expo_opt_in = false where email = 'founder@example.com'
 insert into portal.organizations (id, kind, name) values
   ('00000000-0000-0000-0000-00000000b001', 'service_business', 'Ledger LLP'),
   ('00000000-0000-0000-0000-00000000b002', 'service_business', 'Hidden Co');
-insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url, published_at)
+insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url, published_at, capacity_confirmed)
 select '00000000-0000-0000-0000-00000000c001', id, '00000000-0000-0000-0000-00000000b001',
-       'matching', 'books', 'seed startups', 'https://ledger.example', now()
+       'matching', 'books', 'seed startups', 'https://ledger.example', now(), true
 from portal.people where email = 'provider@example.com';
 insert into portal.provider_categories values
   ('00000000-0000-0000-0000-00000000c001', 'finance'),
   ('00000000-0000-0000-0000-00000000c001', 'legal');
 -- An unpublished provider (someone else's) the directory must not show.
 insert into portal.people (id, email) values ('00000000-0000-0000-0000-00000000a009', 'hidden@example.com');
-insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url)
+insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url, capacity_confirmed)
 values ('00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000a009',
-        '00000000-0000-0000-0000-00000000b002', 'matching', 'x', 'y', 'https://hidden.example');
+        '00000000-0000-0000-0000-00000000b002', 'matching', 'x', 'y', 'https://hidden.example', true);
 
 set local role authenticated;
 

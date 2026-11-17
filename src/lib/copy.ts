@@ -35,6 +35,9 @@ export const noAccess = {
     "Applicants get access as soon as their application comes through. " +
     "If you applied or registered with a different email, sign out and use that one.",
   signOut: "Sign out and try another email",
+  // DRAFT — the way in for service providers (they self-select; listing waits for organizer review).
+  providerPrompt: "Offering services to startups?",
+  providerCta: "Apply to list your business in the Services Expo",
 };
 
 // DRAFT — emailed once to each applicant when organizers switch onboarding emails on
@@ -82,6 +85,8 @@ export const expo = {
 export const nav = {
   home: "Home",
   directory: "Directory",
+  listing: "My listing", // DRAFT
+  admin: "Admin", // DRAFT
 };
 
 // DRAFT — /home.
@@ -92,6 +97,9 @@ export const home = {
     "accountants, recruiters and more — who work with early-stage startups.",
   browseDirectory: "Browse the directory",
   notFounder: "Browse the Services Expo directory to see the providers taking part this year.",
+  providerCard: "Your Services Expo listing", // DRAFT
+  providerCardBody: "See your listing's status and keep it up to date.", // DRAFT
+  becomeProvider: "Offer services to startups? List your business in the Services Expo.", // DRAFT
 };
 
 // DRAFT — category editing + matching opt-in (EXPO-04/07/08), on /home for applicants.
@@ -125,4 +133,109 @@ export const directory = {
   noResults: "No providers match. Try another category or search.",
   noAccess: "The directory is open to applicants, attendees and providers.",
   loadError: "Couldn't load the directory. Refresh to try again.",
+};
+
+// DRAFT — /provider: provider signup and profile (EXPO-02, PROF-11). Field set follows the
+// providers table; which fields are required is Brittany's call (defaults marked in the PR).
+export const providerForm = {
+  title: "Your Services Expo listing",
+  intro:
+    "Tell founders what you offer. An organizer reviews every listing before it appears in " +
+    "the directory or gets matched with founders.",
+  statusPending: "Waiting for review",
+  statusPendingBody:
+    "Thanks — we've got your listing. An organizer will review it and let you know when it's live. " +
+    "You can keep editing it in the meantime.",
+  statusLive: "Live in the directory",
+  statusLiveBody: "Founders can see your listing. Changes you save show up right away.",
+  firstName: "First name",
+  lastName: "Last name",
+  businessName: "Business name",
+  linkUrl: "Website",
+  linkUrlHint: "Where founders can learn more about you.",
+  whatWeDo: "What you do",
+  whatWeDoHint: "The services you offer startups, in a sentence or two.",
+  whoWeServe: "Who you work with",
+  whoWeServeHint: "Stages, industries or kinds of founders you serve best.",
+  proofPoints: "Track record (optional)",
+  proofPointsHint: "Results, notable clients, years in practice.",
+  categories: "Categories",
+  categoriesHint: "Founders are matched with you by these.",
+  level: "Listing type",
+  levels: {
+    directory: {
+      label: "Directory listing",
+      body: "Founders find you in the directory and reach out.",
+    },
+    matching: {
+      label: "Directory + matching",
+      body: "Also get introduced to founders who ask for help in your categories and approve the match.",
+    },
+  },
+  levelLocked: "Your listing type is set. Contact the organizers to change it.",
+  freeConsultation: "I offer a free consultation to Startup Mania founders",
+  consultationDetails: "Consultation details",
+  consultationDetailsHint: "e.g. a free 30-minute call.",
+  submit: "Submit for review",
+  save: "Save changes",
+  saved: "Saved.",
+  saveError: "Couldn't save your listing. Check the fields and try again.",
+  required: "Required",
+  invalidUrl: "Enter a web address, like example.com",
+  pickCategory: "Pick at least one category.",
+  confirmCapacity: "Please confirm you have capacity.",
+  closed: "The Services Expo isn't taking new listings this year.",
+};
+
+// DRAFT — /admin: minimal organizer controls (full admin is build step 7).
+export const admin = {
+  title: "Services Expo listings",
+  intro:
+    "Publish a listing once the provider is approved (and has paid, if that applies). " +
+    "Publishing shows it in the directory, gives the provider access, and, for matching " +
+    "listings, starts suggesting founders.",
+  pending: "Waiting for review",
+  live: "Live",
+  publish: "Publish",
+  unpublish: "Unpublish",
+  confirmUnpublish:
+    "Unpublish this listing? It leaves the directory and the provider loses access. " +
+    "Existing introductions stay.",
+  empty: "No provider listings yet.",
+  noAccess: "Organizers only.",
+  error: "That didn't work. Try again.",
+};
+
+// DRAFT — emailed to a provider when a founder approves a match (EXPO-11), by
+// supabase/functions/expo-intro-emails (which imports this file). Plain text. Reply-To is the
+// founder, so replying reaches them directly.
+export type IntroEmail = {
+  providerFirstName: string | null;
+  businessName: string;
+  founderName: string;
+  founderEmail: string;
+  startupName: string | null;
+  categoryLabel: string;
+};
+export const introEmail = {
+  subject: (i: IntroEmail) =>
+    `Startup Mania intro: ${i.founderName}${i.startupName ? ` (${i.startupName})` : ""}`,
+  body: (i: IntroEmail) =>
+    [
+      `Hi ${i.providerFirstName ?? "there"},`,
+      "",
+      `${i.founderName}${i.startupName ? ` of ${i.startupName}` : ""} asked for help with ` +
+        `"${i.categoryLabel}" and approved an introduction to ${i.businessName} through the ` +
+        "Startup Mania Services Expo.",
+      "",
+      `Name: ${i.founderName}`,
+      `Email: ${i.founderEmail}`,
+      ...(i.startupName ? [`Startup: ${i.startupName}`] : []),
+      "",
+      "Reply to this email to reach them directly. Following up is up to you: Startup Mania " +
+        "makes the introduction and won't send reminders to either of you.",
+      "",
+      "Startup Grind Chicago",
+      brand.matchCredit,
+    ].join("\n"),
 };

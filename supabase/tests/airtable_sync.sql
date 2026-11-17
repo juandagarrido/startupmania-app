@@ -6,9 +6,9 @@ begin;
 -- A published matching-level provider in "legal", to check the opt-in gate on matching.
 insert into portal.people (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'lawyer@example.com');
 insert into portal.organizations (id, kind, name) values ('00000000-0000-0000-0000-0000000000b1', 'service_business', 'Law Co');
-insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url, published_at)
+insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url, published_at, capacity_confirmed)
 values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1',
-        '00000000-0000-0000-0000-0000000000b1', 'matching', 'law', 'startups', 'https://law.example', now());
+        '00000000-0000-0000-0000-0000000000b1', 'matching', 'law', 'startups', 'https://law.example', now(), true);
 insert into portal.provider_categories (provider_id, category) values ('00000000-0000-0000-0000-0000000000c1', 'legal');
 
 -- 1. New applicant with consent: person, org, membership, entitlement, categories, matches.

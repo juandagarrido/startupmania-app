@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as AuthedAdminRouteImport } from './routes/_authed.admin'
 import { Route as AuthedDirectoryRouteImport } from './routes/_authed.directory'
 import { Route as AuthedHomeRouteImport } from './routes/_authed.home'
+import { Route as AuthedProviderRouteImport } from './routes/_authed.provider'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedAdminRoute = AuthedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedDirectoryRoute = AuthedDirectoryRouteImport.update({
   id: '/directory',
@@ -33,30 +40,48 @@ const AuthedHomeRoute = AuthedHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedProviderRoute = AuthedProviderRouteImport.update({
+  id: '/provider',
+  path: '/provider',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AuthedAdminRoute
   '/directory': typeof AuthedDirectoryRoute
   '/home': typeof AuthedHomeRoute
+  '/provider': typeof AuthedProviderRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AuthedAdminRoute
   '/directory': typeof AuthedDirectoryRoute
   '/home': typeof AuthedHomeRoute
+  '/provider': typeof AuthedProviderRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
+  '/_authed/admin': typeof AuthedAdminRoute
   '/_authed/directory': typeof AuthedDirectoryRoute
   '/_authed/home': typeof AuthedHomeRoute
+  '/_authed/provider': typeof AuthedProviderRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/directory' | '/home'
+  fullPaths: '/' | '/admin' | '/directory' | '/home' | '/provider'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/directory' | '/home'
-  id: '__root__' | '/' | '/_authed' | '/_authed/directory' | '/_authed/home'
+  to: '/' | '/admin' | '/directory' | '/home' | '/provider'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authed'
+    | '/_authed/admin'
+    | '/_authed/directory'
+    | '/_authed/home'
+    | '/_authed/provider'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -80,6 +105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/admin': {
+      id: '/_authed/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthedAdminRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/directory': {
       id: '/_authed/directory'
       path: '/directory'
@@ -94,17 +126,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHomeRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/provider': {
+      id: '/_authed/provider'
+      path: '/provider'
+      fullPath: '/provider'
+      preLoaderRoute: typeof AuthedProviderRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
 interface AuthedRouteChildren {
+  AuthedAdminRoute: typeof AuthedAdminRoute
   AuthedDirectoryRoute: typeof AuthedDirectoryRoute
   AuthedHomeRoute: typeof AuthedHomeRoute
+  AuthedProviderRoute: typeof AuthedProviderRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedAdminRoute: AuthedAdminRoute,
   AuthedDirectoryRoute: AuthedDirectoryRoute,
   AuthedHomeRoute: AuthedHomeRoute,
+  AuthedProviderRoute: AuthedProviderRoute,
 }
 
 const AuthedRouteWithChildren =
