@@ -105,9 +105,10 @@ Admin (minimum slice of ADM-01…04)
    providers (search + category filter). Matchable = `expo_opt_in` AND active `applicant`/
    `competing_founder` (`portal_private.expo_matchable`); opting in backfills matches; opting out
    stops new ones and keeps pending. Only founders can add categories; anyone can remove their own.
-5. Provider signup/profile; publish flow; intro email on approval. Built Nov 16 (migration
-   `20261116180000_expo_providers` **not yet applied to live**; function `expo-intro-emails` not
-   deployed). `/provider`: any signed-in person can submit a listing (plain accounts reach it from
+5. Provider signup/profile; publish flow; intro email on approval. Built Nov 16; migration
+   `20261116180000_expo_providers` applied to live Nov 17 (recorded as `20261117040418`); function
+   `expo-intro-emails` **not deployed** yet). Providers pay through Bevy, which isn't connected:
+   an organizer checks the payment in Bevy, then publishes. `/provider`: any signed-in person can submit a listing (plain accounts reach it from
    the no-access screen); it stays unpublished, with no role and no directory access, until an
    organizer publishes it. Providers write only through `portal.save_provider_profile` (creates
    the `service_business` org + membership); direct writes to `providers`/`provider_categories`
