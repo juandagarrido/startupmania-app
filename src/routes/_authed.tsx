@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { meQueryOptions, useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
 import { appShell, nav, noAccess } from "@/lib/copy";
-import { canSeeDirectory } from "@/lib/expo";
+import { canSeeDirectory, isFounder } from "@/lib/expo";
 
 async function signOut() {
   await supabase.auth.signOut();
@@ -39,6 +39,7 @@ function AppLayout() {
   const links: [string, string][] = [];
   if (me && hasAccess) {
     if (canSeeDirectory(me.roles)) links.push(["/home", nav.home], ["/directory", nav.directory]);
+    if (isFounder(me.roles)) links.push(["/matches", nav.matches]);
     if (me.roles.includes("provider")) links.push(["/provider", nav.listing]);
     if (me.roles.includes("admin")) links.push(["/admin", nav.admin]);
   }

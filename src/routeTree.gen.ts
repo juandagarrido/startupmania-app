@@ -14,6 +14,7 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthedAdminRouteImport } from './routes/_authed.admin'
 import { Route as AuthedDirectoryRouteImport } from './routes/_authed.directory'
 import { Route as AuthedHomeRouteImport } from './routes/_authed.home'
+import { Route as AuthedMatchesRouteImport } from './routes/_authed.matches'
 import { Route as AuthedProviderRouteImport } from './routes/_authed.provider'
 
 const IndexRoute = IndexRouteImport.update({
@@ -40,6 +41,11 @@ const AuthedHomeRoute = AuthedHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedMatchesRoute = AuthedMatchesRouteImport.update({
+  id: '/matches',
+  path: '/matches',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedProviderRoute = AuthedProviderRouteImport.update({
   id: '/provider',
   path: '/provider',
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthedAdminRoute
   '/directory': typeof AuthedDirectoryRoute
   '/home': typeof AuthedHomeRoute
+  '/matches': typeof AuthedMatchesRoute
   '/provider': typeof AuthedProviderRoute
 }
 export interface FileRoutesByTo {
@@ -58,6 +65,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthedAdminRoute
   '/directory': typeof AuthedDirectoryRoute
   '/home': typeof AuthedHomeRoute
+  '/matches': typeof AuthedMatchesRoute
   '/provider': typeof AuthedProviderRoute
 }
 export interface FileRoutesById {
@@ -67,13 +75,14 @@ export interface FileRoutesById {
   '/_authed/admin': typeof AuthedAdminRoute
   '/_authed/directory': typeof AuthedDirectoryRoute
   '/_authed/home': typeof AuthedHomeRoute
+  '/_authed/matches': typeof AuthedMatchesRoute
   '/_authed/provider': typeof AuthedProviderRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/directory' | '/home' | '/provider'
+  fullPaths: '/' | '/admin' | '/directory' | '/home' | '/matches' | '/provider'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/directory' | '/home' | '/provider'
+  to: '/' | '/admin' | '/directory' | '/home' | '/matches' | '/provider'
   id:
     | '__root__'
     | '/'
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/_authed/admin'
     | '/_authed/directory'
     | '/_authed/home'
+    | '/_authed/matches'
     | '/_authed/provider'
   fileRoutesById: FileRoutesById
 }
@@ -126,6 +136,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHomeRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/matches': {
+      id: '/_authed/matches'
+      path: '/matches'
+      fullPath: '/matches'
+      preLoaderRoute: typeof AuthedMatchesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/provider': {
       id: '/_authed/provider'
       path: '/provider'
@@ -140,6 +157,7 @@ interface AuthedRouteChildren {
   AuthedAdminRoute: typeof AuthedAdminRoute
   AuthedDirectoryRoute: typeof AuthedDirectoryRoute
   AuthedHomeRoute: typeof AuthedHomeRoute
+  AuthedMatchesRoute: typeof AuthedMatchesRoute
   AuthedProviderRoute: typeof AuthedProviderRoute
 }
 
@@ -147,6 +165,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdminRoute: AuthedAdminRoute,
   AuthedDirectoryRoute: AuthedDirectoryRoute,
   AuthedHomeRoute: AuthedHomeRoute,
+  AuthedMatchesRoute: AuthedMatchesRoute,
   AuthedProviderRoute: AuthedProviderRoute,
 }
 

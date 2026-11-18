@@ -72,10 +72,12 @@ export const expo = {
     "guarantee a meeting, a reply, or any outcome.",
   capacityCheckbox: "I have the capacity to respond to founders who approve a match.", // DRAFT
 
-  // DRAFT — shown when a founder approves a match (EXPO-10/11).
+  // DRAFT — shown when a founder approves a match (EXPO-10/11/12). Step 6 added the "no outcome"
+  // sentence, which EXPO-12 requires at approval.
   approveExpectations:
     "Approving shares your name and email with this provider, and we'll send them an introduction. " +
-    "They'll follow up with you directly. We don't send reminders, and there's no obligation on either side.",
+    "Following up is up to them, and we can't promise a reply or any outcome. " +
+    "We don't send reminders, and there's no obligation on either side.",
   approve: "Approve",
   decline: "Decline",
 
@@ -85,6 +87,7 @@ export const expo = {
 export const nav = {
   home: "Home",
   directory: "Directory",
+  matches: "Matches", // DRAFT
   listing: "My listing", // DRAFT
   admin: "Admin", // DRAFT
 };
@@ -100,6 +103,12 @@ export const home = {
   providerCard: "Your Services Expo listing", // DRAFT
   providerCardBody: "See your listing's status and keep it up to date.", // DRAFT
   becomeProvider: "Offer services to startups? List your business in the Services Expo.", // DRAFT
+  matchesCard: "Your provider matches", // DRAFT
+  matchesCardBody: (pending: number) =>
+    // DRAFT
+    pending === 0
+      ? "See the providers you've been matched and introduced to."
+      : `${pending} ${pending === 1 ? "match is" : "matches are"} waiting for your decision.`,
 };
 
 // DRAFT — category editing + matching opt-in (EXPO-04/07/08), on /home for applicants.
@@ -133,6 +142,42 @@ export const directory = {
   noResults: "No providers match. Try another category or search.",
   noAccess: "The directory is open to applicants, attendees and providers.",
   loadError: "Couldn't load the directory. Refresh to try again.",
+};
+
+// DRAFT — /matches: the founder inbox (EXPO-10/11). The confirm step shows expo.approveExpectations.
+// What's shown after the match flow closes is a default (Brittany's call): introductions only.
+export const matches = {
+  title: "Your provider matches",
+  intro:
+    "Providers who offer help in the categories you picked. Nothing is shared until you approve " +
+    "a match — then we introduce you by email.",
+  pending: "Waiting for you",
+  introduced: "Introduced",
+  declined: "Declined",
+  matchedOn: "Matched on",
+  introducedOn: (date: string) => `Introduced ${date}`,
+  introducedBody: "We've shared your name and email. They'll follow up with you directly.",
+  unlisted: "No longer in the directory",
+  reconsider: "Changed your mind? You can still approve.",
+  confirmTitle: (name: string) => `Introduce yourself to ${name}?`,
+  confirmApprove: "Approve and introduce me",
+  cancel: "Cancel",
+  approved: (name: string) => `Done — we're introducing you to ${name}.`,
+  declinedToast: "Declined. You can still approve it later from this page.",
+  errors: {
+    alreadyApproved: "You've already approved this one, so the introduction is on its way.",
+    unlisted: "This provider is no longer listed, so we can't introduce you.",
+    closed: "Expo matching has closed for this year, so matches can't be changed.",
+    other: "That didn't work. Try again.",
+  },
+  empty:
+    "No matches yet. When a provider offering help in one of your categories joins, they'll show up here.",
+  emptyNoPrefs: "Pick the kinds of help you need on your home page to start getting matches.",
+  editCategories: "Edit your categories",
+  closed: "Expo matching has closed for this year. Your introductions stay here for reference.",
+  closedEmpty: "Expo matching has closed for this year.",
+  notFounder: "Matches are for founders who applied to Startup Mania.",
+  loadError: "Couldn't load your matches. Refresh to try again.",
 };
 
 // DRAFT — /provider: provider signup and profile (EXPO-02, PROF-11). Field set follows the
