@@ -119,8 +119,8 @@ Admin (minimum slice of ADM-01…04)
    stamped) → `expo-intro-emails` emails the provider (Reply-To founder), via pg_cron every 5 min
    only while intros wait and `portal.settings.intro_emails_enabled` is on (**off**). 60/day cap.
    Setup: `supabase/functions/expo-intro-emails/README.md`.
-6. Founder match inbox (approve/decline). Built Nov 18 (PR `claude/step-6-match-inbox`); migration
-   `20261118000000_expo_match_inbox` **not applied to live** yet. `/matches` (nav link + card on
+6. ~~Founder match inbox (approve/decline).~~ Live Nov 18 (PR #9); migration
+   `20261118000000_expo_match_inbox` applied to live Nov 18 (recorded as `20261118042004`). `/matches` (nav link + card on
    `/home`, founders only): pending first, then introduced, then declined; provider name, what they
    do, who they serve, free consultation, track record, link, matched-on category. Approve asks
    first (shows `expo.approveExpectations`, now incl. "no outcome guaranteed" per EXPO-12); decline
