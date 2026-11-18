@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { ExpoPreferences } from "@/components/expo/expo-preferences";
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks/use-me";
 import { home } from "@/lib/copy";
 import { canSeeDirectory, isFounder } from "@/lib/expo";
+import { myMatchesQuery } from "@/lib/matches";
 
 export const Route = createFileRoute("/_authed/home")({ component: Home });
 
@@ -19,6 +21,8 @@ function Home() {
         <h1 className="font-display text-2xl font-bold">{home.greeting(me.person.firstName)}</h1>
         <p className="text-sm text-muted-foreground">{founder ? home.intro : home.notFounder}</p>
       </section>
+
+      {founder && <MatchesCard personId={me.person.id} />}
 
       {founder && <ExpoPreferences personId={me.person.id} />}
 
@@ -43,5 +47,24 @@ function Home() {
         </p>
       )}
     </div>
+  );
+}
+
+/** Pointer to the founder inbox, with the number of matches waiting for a decision. */
+function MatchesCard({ personId }: { personId: string }) {
+  const { data: matches } = useQuery(myMatchesQuery(personId));
+  const pending = matches?.filter((m) => m.status === "pending").length ?? 0;
+  return (
+    <Link to="/matches" className="block space-y-1 rounded-xl border bg-card p-5">
+      <span className="flex items-center gap-2 font-display text-lg font-semibold">
+        {home.matchesCard}
+        {pending > 0 && (
+          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+            {pending}
+          </span>
+        )}
+      </span>
+      <span className="block text-sm text-muted-foreground">{home.matchesCardBody(pending)}</span>
+    </Link>
   );
 }

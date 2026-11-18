@@ -119,7 +119,17 @@ Admin (minimum slice of ADM-01…04)
    stamped) → `expo-intro-emails` emails the provider (Reply-To founder), via pg_cron every 5 min
    only while intros wait and `portal.settings.intro_emails_enabled` is on (**off**). 60/day cap.
    Setup: `supabase/functions/expo-intro-emails/README.md`.
-6. Founder match inbox (approve/decline).
+6. ~~Founder match inbox (approve/decline).~~ Live Nov 18 (PR #9); migration
+   `20261118000000_expo_match_inbox` applied to live Nov 18 (recorded as `20261118042004`). `/matches` (nav link + card on
+   `/home`, founders only): pending first, then introduced, then declined; provider name, what they
+   do, who they serve, free consultation, track record, link, matched-on category. Approve asks
+   first (shows `expo.approveExpectations`, now incl. "no outcome guaranteed" per EXPO-12); decline
+   is reversible until approved. The inbox reads through `portal.my_matches()` (security-definer in
+   `portal_private`): introductions always (even after close or unpublish, flagged "no longer in
+   the directory"); pending/declined only while the provider is listed and the Expo is open. After
+   `expo_match_close_at`, founders can't approve/decline (SQLSTATE 55000; SQL editor still can).
+   Errors map to friendly copy (already approved / no longer listed / closed). Provider-side
+   "who approved me" view: not built (follow-up). Intro emails still off (step 5).
 7. Thin admin.
 8. Bevy: poll or webhook → `entitlements`. Fallback: order-ID claim during setup (PROF-02).
 

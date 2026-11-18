@@ -575,6 +575,26 @@ export type Database = {
       };
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      my_matches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          business_name: string;
+          category: string;
+          consultation_details: string;
+          created_at: string;
+          decided_at: string;
+          link_url: string;
+          match_id: string;
+          offers_free_consultation: boolean;
+          proof_points: string;
+          provider_id: string;
+          provider_listed: boolean;
+          status: Database["portal"]["Enums"]["match_status"];
+          website_url: string;
+          what_we_do: string;
+          who_we_serve: string;
+        }[];
+      };
       save_provider_profile: {
         Args: {
           p_business_name: string;

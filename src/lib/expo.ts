@@ -90,7 +90,7 @@ export type DirectoryProvider = {
 };
 
 /** Only http(s) links are rendered; provider-entered URLs are untrusted. */
-function safeUrl(url: string | null | undefined): string | null {
+export function safeUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
     const u = new URL(url.includes("://") ? url : `https://${url}`);
