@@ -19,7 +19,15 @@ function Home() {
     <div className="space-y-6">
       <section className="space-y-2">
         <h1 className="font-display text-2xl font-bold">{home.greeting(me.person.firstName)}</h1>
-        <p className="text-sm text-muted-foreground">{founder ? home.intro : home.notFounder}</p>
+        <p className="text-sm text-muted-foreground">
+          {founder
+            ? home.intro
+            : canSeeDirectory(me.roles)
+              ? home.notFounder
+              : me.roles.includes("guest")
+                ? home.guest
+                : home.comingSoon}
+        </p>
       </section>
 
       {founder && <MatchesCard personId={me.person.id} />}

@@ -130,8 +130,30 @@ Admin (minimum slice of ADM-01…04)
    `expo_match_close_at`, founders can't approve/decline (SQLSTATE 55000; SQL editor still can).
    Errors map to friendly copy (already approved / no longer listed / closed). Provider-side
    "who approved me" view: not built (follow-up). Intro emails still off (step 5).
-7. Thin admin.
-8. Bevy: poll or webhook → `entitlements`. Fallback: order-ID claim during setup (PROF-02).
+7. Thin admin. Built Nov 19 (PR `claude/step-7-thin-admin`); migration `20261119000000_thin_admin`
+   **not applied to live** yet. `/admin` tabs (organizers only; every write is a `portal.admin_*`
+   wrapper around a security-definer in `portal_private` that checks admin, or no `auth.uid()` for
+   the SQL editor, and writes `audit_log`):
+   People (search, role filter, roles + source, grant/revoke, connect/disconnect orgs; provider
+   role only via publish; last organizer can't be revoked; revokes stick), Listings (step 5 publish
+   + match counts + "live matching with no matches" filter), Requests ("I bought a ticket", see 8),
+   Bevy import (see 8), Expo (set/clear `expo_match_close_at`, provider suggestions list).
+   Guests and other roles without app features yet see a holding line on `/home`.
+8. Bevy, without the API (decided Nov 19: no API key coming; the Bevy MCP masks attendee emails,
+   so it can't identify people). Built in step 7:
+   (a) **CSV import** in `/admin`: organizers export the attendee CSV from the Bevy dashboard
+   (assumed to include full emails — confirm on the first real export); columns and ticket → role
+   are guessed and editable; `portal_private.admin_import_bevy` creates missing people (matched by
+   email; linked at first sign-in) and grants `bevy` entitlements with `source_ref` = Bevy
+   attendee/order id (claim-once). Re-import is a no-op; revoked stays revoked.
+   Default ticket → role: attendee tickets/"Startup Pass" → attendee, Tournament Competitor Pass →
+   competing_founder, guest pass → guest, provider/expo tickets → skip (publish instead).
+   (b) **Access requests**: the no-access screen lets someone say which ticket they bought + order
+   email (`portal.access_requests`, one pending per person); an organizer checks Bevy and approves
+   (grants role, source `bevy`, ref `request:<id>`) or declines.
+   Roles vs teams (agreed Nov 19): `guest` stays its own role (Day 2 only, fewer rights than
+   attendee); the startup link is a `memberships` row added when the competing founder approves
+   (PROF-08, later, with startup profiles), for any ticket type.
 
 ## Hard constraints
 

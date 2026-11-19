@@ -7,6 +7,58 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   portal: {
     Tables: {
+      access_requests: {
+        Row: {
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          order_email: string | null;
+          person_id: string;
+          status: string;
+          ticket: Database["portal"]["Enums"]["role"];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          order_email?: string | null;
+          person_id: string;
+          status?: string;
+          ticket: Database["portal"]["Enums"]["role"];
+        };
+        Update: {
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          order_email?: string | null;
+          person_id?: string;
+          status?: string;
+          ticket?: Database["portal"]["Enums"]["role"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "access_requests_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "access_requests_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -569,6 +621,25 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_decide_access_request: {
+        Args: {
+          p_approve: boolean;
+          p_request: string;
+          p_role?: Database["portal"]["Enums"]["role"];
+        };
+        Returns: undefined;
+      };
+      admin_grant_role: {
+        Args: { p_person: string; p_role: Database["portal"]["Enums"]["role"] };
+        Returns: string;
+      };
+      admin_import_bevy: { Args: { p_rows: Json }; Returns: Json };
+      admin_revoke_entitlement: { Args: { p_entitlement: string }; Returns: undefined };
+      admin_set_expo_close: { Args: { p_at: string }; Returns: undefined };
+      admin_set_membership: {
+        Args: { p_member: boolean; p_org: string; p_person: string };
+        Returns: undefined;
+      };
       admin_set_provider_published: {
         Args: { p_provider: string; p_published: boolean };
         Returns: string;

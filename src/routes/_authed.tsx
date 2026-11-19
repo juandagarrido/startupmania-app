@@ -1,5 +1,6 @@
 import { Link, Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 
+import { RequestAccess } from "@/components/access/request-access";
 import { Button } from "@/components/ui/button";
 import { meQueryOptions, useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
@@ -71,14 +72,14 @@ function AppLayout() {
         {hasAccess || openPage ? (
           <Outlet />
         ) : (
-          <NoAccess email={email} canApply={Boolean(me?.person)} />
+          <NoAccess email={email} personId={me?.person?.id ?? null} />
         )}
       </main>
     </div>
   );
 }
 
-function NoAccess({ email, canApply }: { email: string; canApply: boolean }) {
+function NoAccess({ email, personId }: { email: string; personId: string | null }) {
   return (
     <section className="mx-auto max-w-md space-y-4 py-12 text-center">
       <h1 className="font-display text-2xl font-bold">{noAccess.title}</h1>
@@ -86,13 +87,18 @@ function NoAccess({ email, canApply }: { email: string; canApply: boolean }) {
       <Button variant="outline" onClick={signOut}>
         {noAccess.signOut}
       </Button>
-      {canApply && (
-        <div className="space-y-2 border-t pt-6">
-          <p className="text-sm text-muted-foreground">{noAccess.providerPrompt}</p>
-          <Button asChild>
-            <Link to="/provider">{noAccess.providerCta}</Link>
-          </Button>
-        </div>
+      {personId && (
+        <>
+          <div className="border-t pt-6">
+            <RequestAccess personId={personId} email={email} />
+          </div>
+          <div className="space-y-2 border-t pt-6">
+            <p className="text-sm text-muted-foreground">{noAccess.providerPrompt}</p>
+            <Button asChild>
+              <Link to="/provider">{noAccess.providerCta}</Link>
+            </Button>
+          </div>
+        </>
       )}
     </section>
   );
