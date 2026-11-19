@@ -38,6 +38,26 @@ export const noAccess = {
   // DRAFT — the way in for service providers (they self-select; listing waits for organizer review).
   providerPrompt: "Offering services to startups?",
   providerCta: "Apply to list your business in the Services Expo",
+  // DRAFT — "I bought a ticket" request (Bevy isn't connected; an organizer checks the order).
+  requestPrompt: "Bought a Startup Mania ticket in Bevy?",
+  requestCta: "Tell us which ticket",
+  requestTitle: "Which ticket did you buy?",
+  requestTickets: {
+    attendee: "Attendee ticket",
+    competing_founder: "Tournament competitor pass",
+    guest: "Guest pass (team member, competition day)",
+  } as Record<string, string>,
+  requestOrderEmail: "Email on the Bevy order",
+  requestOrderEmailHint: "If it's different from the one you signed in with.",
+  requestNote: "Anything else? (optional)",
+  requestSubmit: "Send to organizers",
+  requestCancel: "Cancel",
+  requestPending:
+    "Thanks — an organizer will check your order in Bevy and give you access. We'll have it sorted soon.",
+  requestDeclined:
+    "We couldn't match that request to a Bevy order. Check the email on your order and try again.",
+  requestDuplicate: "You already have a request waiting.",
+  requestError: "Couldn't send that. Try again.",
 };
 
 // DRAFT — emailed once to each applicant when organizers switch onboarding emails on
@@ -100,6 +120,11 @@ export const home = {
     "accountants, recruiters and more — who work with early-stage startups.",
   browseDirectory: "Browse the directory",
   notFounder: "Browse the Services Expo directory to see the providers taking part this year.",
+  // DRAFT — roles that don't have app features yet (guests: competition day only, PROF-08).
+  guest:
+    "You're registered as a guest for competition day. Schedules and your team's page arrive " +
+    "here closer to the event.",
+  comingSoon: "You're registered. More arrives here closer to the event.",
   providerCard: "Your Services Expo listing", // DRAFT
   providerCardBody: "See your listing's status and keep it up to date.", // DRAFT
   becomeProvider: "Offer services to startups? List your business in the Services Expo.", // DRAFT
@@ -232,10 +257,75 @@ export const providerForm = {
   closed: "The Services Expo isn't taking new listings this year.",
 };
 
-// DRAFT — /admin: minimal organizer controls (full admin is build step 7).
+// DRAFT — /admin: organizer tools (build step 7, minimum slice of ADM-01…04).
 export const admin = {
-  title: "Services Expo listings",
-  intro:
+  title: "Organizer tools",
+  noAccess: "Organizers only.",
+  error: "That didn't work. Try again.",
+  saved: "Saved.",
+  tabs: {
+    people: "People",
+    listings: "Listings",
+    requests: "Requests",
+    import: "Bevy import",
+    expo: "Expo",
+  },
+
+  /** Role names as organizers see them. */
+  roles: {
+    applicant: "Applicant",
+    competing_founder: "Competing founder",
+    guest: "Guest",
+    attendee: "Attendee",
+    provider: "Provider",
+    judge: "Judge",
+    investor: "Investor",
+    admin: "Organizer",
+  },
+  /** Where a role came from ("payment source"). */
+  sources: {
+    airtable: "Airtable",
+    bevy: "Bevy",
+    manual: "Manual",
+    stripe: "Stripe",
+  },
+
+  // People
+  peopleIntro:
+    "Everyone with a login or an application. Roles decide what they can open in the app.",
+  search: "Search name or email",
+  allRoles: "All",
+  peopleCount: (shown: number, total: number) =>
+    total > shown ? `Showing ${shown} of ${total}. Search to narrow it down.` : `${total} people`,
+  noPeople: "Nobody matches.",
+  signedIn: "Signed in",
+  neverSignedIn: "Hasn't signed in yet",
+  noRoles: 'No roles — sees the "nothing here yet" screen.',
+  revoke: "Revoke",
+  confirmRevoke: (role: string, name: string) =>
+    `Revoke ${role} from ${name}? They lose what that role gives them right away.`,
+  revokeProvider: "Unpublish their listing to remove this role.",
+  revokedOn: (date: string) => `revoked ${date}`,
+  grant: "Give role",
+  grantPick: "Choose a role",
+  organizations: "Organizations",
+  noOrganizations: "Not connected to an organization.",
+  connect: "Connect",
+  connectSearch: "Search organizations",
+  disconnect: "Remove",
+  confirmDisconnect: (org: string) => `Remove them from ${org}?`,
+  orgKinds: {
+    startup: "Startup",
+    investment_firm: "Investment firm",
+    service_business: "Provider business",
+  },
+  errors: {
+    lastAdmin: "That's the last organizer — add another one first.",
+    provider: "The provider role comes from publishing a listing.",
+  },
+
+  // Listings (was the whole page in step 5)
+  listingsIntro:
     "Publish a listing once the provider is approved (and has paid, if that applies). " +
     "Publishing shows it in the directory, gives the provider access, and, for matching " +
     "listings, starts suggesting founders.",
@@ -247,8 +337,68 @@ export const admin = {
     "Unpublish this listing? It leaves the directory and the provider loses access. " +
     "Existing introductions stay.",
   empty: "No provider listings yet.",
-  noAccess: "Organizers only.",
-  error: "That didn't work. Try again.",
+  matchCount: (n: number) => (n === 1 ? "1 match" : `${n} matches`),
+  zeroMatchesOnly: "Live matching listings with no matches",
+  noZeroMatches: "Every live matching listing has at least one match.",
+
+  // Requests ("I bought a ticket")
+  requestsIntro:
+    "People who signed in and say they bought a ticket. Check the order in Bevy, then approve " +
+    "to give them the role, or decline.",
+  noRequests: "No requests waiting.",
+  orderEmail: "Order email",
+  approveAs: "Approve as",
+  approve: "Approve",
+  decline: "Decline",
+  decided: "Decided",
+  approved: "Approved",
+  declined: "Declined",
+
+  // Bevy import
+  importIntro:
+    "Export the attendee list from the event's Bevy dashboard as CSV and upload it here. " +
+    "Each ticket gives its holder a role; they get in when they sign in with that email. " +
+    "Uploading the same file again changes nothing.",
+  chooseFile: "Choose CSV file",
+  columns: "Columns",
+  columnLabels: {
+    email: "Email",
+    first: "First name",
+    last: "Last name",
+    name: "Full name",
+    ticket: "Ticket type",
+    ref: "Order / attendee ID",
+  },
+  noColumn: "— none —",
+  noRefWarning:
+    "No ID column picked: each email + ticket type counts as one ticket, so claim-once can't " +
+    "tell two orders apart.",
+  tickets: "Ticket types",
+  ticketsHint: 'Pick the role each ticket type gives. "Skip" leaves those rows out.',
+  skip: "Skip",
+  rowsReady: (n: number) => `${n} ${n === 1 ? "row" : "rows"} ready to import.`,
+  importButton: "Import",
+  importing: "Importing…",
+  importResult: (r: { granted: number; already: number; people: number; skipped: number }) =>
+    `Done: ${r.granted} roles given (${r.people} new people), ${r.already} already in, ${r.skipped} skipped.`,
+  skippedReasons: {
+    invalid: "missing or bad email / ID",
+    claimed: "ticket ID already used by someone else",
+  } as Record<string, string>,
+  parseError: "Couldn't read that file. Is it a CSV export?",
+
+  // Expo settings
+  expoIntro: "When matching closes, the directory closes and founders can't approve or decline.",
+  closeAt: "Matching closes",
+  closeAtHint: "Planned as one week after the event. Times are in your timezone.",
+  closeNotSet: "No close date set — the Expo stays open.",
+  openUntil: (date: string) => `Open until ${date}.`,
+  closedSince: (date: string) => `Closed since ${date}.`,
+  save: "Save",
+  clear: "Clear date",
+  suggestions: "Provider suggestions",
+  suggestionsIntro: "Providers founders suggested who aren't in the Expo yet (outreach leads).",
+  noSuggestions: "No suggestions yet.",
 };
 
 // DRAFT — emailed to a provider when a founder approves a match (EXPO-11), by

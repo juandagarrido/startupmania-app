@@ -100,6 +100,8 @@ export type AdminProvider = {
   categories: string[];
   createdAt: string;
   publishedAt: string | null;
+  /** Matches of any status (admins read all matches). */
+  matchCount: number;
 };
 
 /** Every listing, pending first (admins can read all providers through RLS). */
@@ -109,7 +111,7 @@ export const adminProvidersQuery = queryOptions({
     const { data, error } = await supabase
       .from("providers")
       .select(
-        "id, level, link_url, created_at, published_at, organizations(name), people(email, first_name, last_name), provider_categories(category)",
+        "id, level, link_url, created_at, published_at, organizations(name), people(email, first_name, last_name), provider_categories(category), matches(count)",
       )
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -124,6 +126,7 @@ export const adminProvidersQuery = queryOptions({
         categories: p.provider_categories.map((c) => c.category),
         createdAt: p.created_at,
         publishedAt: p.published_at,
+        matchCount: p.matches[0]?.count ?? 0,
       }))
       .sort((a, b) => Number(a.publishedAt !== null) - Number(b.publishedAt !== null));
   },
