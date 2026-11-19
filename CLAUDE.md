@@ -130,8 +130,8 @@ Admin (minimum slice of ADM-01…04)
    `expo_match_close_at`, founders can't approve/decline (SQLSTATE 55000; SQL editor still can).
    Errors map to friendly copy (already approved / no longer listed / closed). Provider-side
    "who approved me" view: not built (follow-up). Intro emails still off (step 5).
-7. Thin admin. Built Nov 19 (PR `claude/step-7-thin-admin`); migration `20261119000000_thin_admin`
-   **not applied to live** yet. `/admin` tabs (organizers only; every write is a `portal.admin_*`
+7. ~~Thin admin.~~ Live Nov 19 (PR #10); migration `20261119000000_thin_admin` applied to live
+   Nov 19 (recorded as `20261119174348`). `/admin` tabs (organizers only; every write is a `portal.admin_*`
    wrapper around a security-definer in `portal_private` that checks admin, or no `auth.uid()` for
    the SQL editor, and writes `audit_log`):
    People (search, role filter, roles + source, grant/revoke, connect/disconnect orgs; provider
@@ -139,7 +139,7 @@ Admin (minimum slice of ADM-01…04)
    + match counts + "live matching with no matches" filter), Requests ("I bought a ticket", see 8),
    Bevy import (see 8), Expo (set/clear `expo_match_close_at`, provider suggestions list).
    Guests and other roles without app features yet see a holding line on `/home`.
-8. Bevy, without the API (decided Nov 19: no API key coming; the Bevy MCP masks attendee emails,
+8. ~~Bevy~~, without the API (live with step 7; decided Nov 19: no API key coming; the Bevy MCP masks attendee emails,
    so it can't identify people). Built in step 7:
    (a) **CSV import** in `/admin`: organizers export the attendee CSV from the Bevy dashboard
    (assumed to include full emails — confirm on the first real export); columns and ticket → role
