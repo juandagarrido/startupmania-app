@@ -11,6 +11,7 @@ import { admin as copy } from "@/lib/copy";
 import {
   type ColumnKey,
   type ColumnMap,
+  PAID_LISTING,
   TICKET_ROLES,
   buildImportRows,
   detectColumns,
@@ -76,6 +77,7 @@ export function ImportTab() {
       setResult(r);
 
       await queryClient.invalidateQueries({ queryKey: ["admin_people"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin_provider_payments"] });
     } catch (e) {
       console.error(e);
       toast.error(copy.error);
@@ -229,6 +231,7 @@ function RoleSelect({
           {copy.roles[r]}
         </option>
       ))}
+      <option value={PAID_LISTING}>{copy.paidListingOption}</option>
     </NativeSelect>
   );
 }

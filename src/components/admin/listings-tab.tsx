@@ -11,15 +11,33 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { admin as copy, providerForm } from "@/lib/copy";
 import { categoriesQuery } from "@/lib/expo";
-import { type AdminProvider, adminProvidersQuery, setProviderPublished } from "@/lib/providers";
+import {
+  type AdminProvider,
+  type ProviderPayment,
+  adminProviderPaymentsQuery,
+  adminProvidersQuery,
+  setProviderPublished,
+} from "@/lib/providers";
 
-/** Publish flow (step 5) + match counts, with a filter for live matching listings that have none. */
+/**
+ * Publish flow (step 5) + match counts, with a filter for live matching listings that have none.
+ * "Paid" = a Bevy Expo listing ticket (from the CSV import) with the listing's contact email.
+ */
 export function ListingsTab() {
   const { data: providers, isPending, isError } = useQuery(adminProvidersQuery);
+  const payments = useQuery(adminProviderPaymentsQuery);
   const [zeroOnly, setZeroOnly] = useState(false);
 
-  if (isPending) return <Skeleton className="h-32 w-full rounded-xl" />;
-  if (isError) return <Notice>{copy.error}</Notice>;
+  if (isPending || payments.isPending) return <Skeleton className="h-32 w-full rounded-xl" />;
+  if (isError || payments.isError) return <Notice>{copy.error}</Notice>;
+
+  const paidBy = new Map<string, ProviderPayment>();
+  for (const pay of payments.data) {
+    const key = pay.email.toLowerCase();
+    if (!paidBy.has(key)) paidBy.set(key, pay);
+  }
+  const listed = new Set(providers.map((p) => p.contactEmail.toLowerCase()));
+  const unclaimed = payments.data.filter((pay) => !listed.has(pay.email.toLowerCase()));
 
   const shown = zeroOnly
     ? providers.filter((p) => p.publishedAt && p.level === "matching" && p.matchCount === 0)
@@ -43,15 +61,40 @@ export function ListingsTab() {
       ) : (
         <ul className="space-y-3">
           {shown.map((p) => (
-            <ProviderRow key={p.id} provider={p} />
+            <ProviderRow
+              key={p.id}
+              provider={p}
+              payment={paidBy.get(p.contactEmail.toLowerCase()) ?? null}
+            />
           ))}
         </ul>
+      )}
+      {unclaimed.length > 0 && (
+        <section className="space-y-2 rounded-xl border bg-muted/50 p-4">
+          <h3 className="font-display font-semibold">{copy.paidNoListing}</h3>
+          <p className="text-sm text-muted-foreground">{copy.paidNoListingIntro}</p>
+          <ul className="space-y-1 text-sm">
+            {unclaimed.map((pay) => (
+              <li key={pay.id} className="break-all">
+                {pay.name ? `${pay.name} · ` : ""}
+                {pay.email}
+                {pay.ticket && <span className="text-muted-foreground"> · {pay.ticket}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );
 }
 
-function ProviderRow({ provider: p }: { provider: AdminProvider }) {
+function ProviderRow({
+  provider: p,
+  payment,
+}: {
+  provider: AdminProvider;
+  payment: ProviderPayment | null;
+}) {
   const queryClient = useQueryClient();
   const { data: categories = [] } = useQuery(categoriesQuery);
   const [busy, setBusy] = useState(false);
@@ -86,6 +129,14 @@ function ProviderRow({ provider: p }: { provider: AdminProvider }) {
         <Badge variant={live ? "default" : "secondary"}>{live ? copy.live : copy.pending}</Badge>
       </div>
       <div className="flex flex-wrap gap-1.5">
+        <Badge
+          variant={payment ? "secondary" : "outline"}
+          className={payment ? "" : "font-normal text-muted-foreground"}
+        >
+          {payment
+            ? `${payment.ticket ? copy.paidTicket(payment.ticket) : copy.paid} ✓`
+            : copy.notPaid}
+        </Badge>
         <Badge variant="outline">{providerForm.levels[p.level].label}</Badge>
         {p.level === "matching" && (
           <Badge

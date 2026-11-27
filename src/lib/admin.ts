@@ -256,12 +256,14 @@ export type ImportResult = {
   granted: number;
   already: number;
   people: number;
+  /** Expo listing tickets newly recorded as paid. */
+  listingsPaid: number;
   skipped: { row: ImportRow; reason: string }[];
 };
 
 /** Sends rows in chunks (the DB takes at most 1000 per call) and adds up the results. */
 export async function importBevy(rows: ImportRow[]): Promise<ImportResult> {
-  const total: ImportResult = { granted: 0, already: 0, people: 0, skipped: [] };
+  const total: ImportResult = { granted: 0, already: 0, people: 0, listingsPaid: 0, skipped: [] };
   for (let i = 0; i < rows.length; i += 500) {
     const { data, error } = await supabase.rpc("admin_import_bevy", {
       p_rows: rows.slice(i, i + 500),
@@ -271,11 +273,13 @@ export async function importBevy(rows: ImportRow[]): Promise<ImportResult> {
       granted: number;
       already: number;
       people_created: number;
+      listings_paid: number;
       skipped: { row: ImportRow; reason: string }[];
     };
     total.granted += r.granted;
     total.already += r.already;
     total.people += r.people_created;
+    total.listingsPaid += r.listings_paid;
     total.skipped.push(...r.skipped);
   }
   return total;

@@ -78,7 +78,14 @@ export function detectColumns(headers: string[]): ColumnMap {
 export const TICKET_ROLES: Role[] = ["attendee", "competing_founder", "guest", "judge", "investor"];
 
 /**
- * Default role for a ticket title. Organizers can change every one before importing.
+ * Not a role: rows mapped to this record that the email paid for an Expo listing
+ * (portal.provider_payments), which /admin → Listings shows as "Paid". Publishing still grants the
+ * provider role.
+ */
+export const PAID_LISTING: Role = "provider";
+
+/**
+ * Default role for a ticket title (or PAID_LISTING for Expo listing tickets). Organizers can change every one before importing.
  * "Startup Pass" (SM2) is an attendee ticket; the 64 buy a "Tournament Competitor Pass".
  */
 export function guessTicketRole(title: string): Role | null {
@@ -87,7 +94,8 @@ export function guessTicketRole(title: string): Role | null {
   if (/guest|team member/.test(t)) return "guest";
   if (/judge/.test(t)) return "judge";
   if (/investor|vc pass/.test(t)) return "investor";
-  if (/provider|expo|sponsor|exhibitor|vendor/.test(t)) return null;
+  if (/provider|expo|exhibitor|vendor|listing/.test(t)) return PAID_LISTING;
+  if (/sponsor/.test(t)) return null;
   if (/attendee|general|admission|startup pass|vip|ticket|pass/.test(t)) return "attendee";
   return null;
 }
@@ -98,6 +106,8 @@ export type ImportRow = {
   last_name: string;
   role: Role;
   ref: string;
+  /** Ticket title as exported ("" when no ticket column), kept on paid listings. */
+  ticket: string;
 };
 
 /** Turns CSV rows into import rows; tickets mapped to null are left out. */
@@ -123,7 +133,7 @@ export function buildImportRows(
       last = parts.join(" ");
     }
     const ref = cell(r, map.ref) || `${email}|${ticket}`;
-    out.push({ email, first_name: first, last_name: last, role, ref });
+    out.push({ email, first_name: first, last_name: last, role, ref, ticket });
   }
   return out;
 }

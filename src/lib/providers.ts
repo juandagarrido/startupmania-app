@@ -132,6 +132,33 @@ export const adminProvidersQuery = queryOptions({
   },
 });
 
+export type ProviderPayment = {
+  id: string;
+  email: string;
+  name: string;
+  ticket: string | null;
+  importedAt: string;
+};
+
+/** Paid Expo listings recorded by the Bevy CSV import (admins only, through RLS). */
+export const adminProviderPaymentsQuery = queryOptions({
+  queryKey: ["admin_provider_payments"],
+  queryFn: async (): Promise<ProviderPayment[]> => {
+    const { data, error } = await supabase
+      .from("provider_payments")
+      .select("id, email, first_name, last_name, ticket, imported_at")
+      .order("imported_at", { ascending: false });
+    if (error) throw error;
+    return data.map((p) => ({
+      id: p.id,
+      email: p.email,
+      name: [p.first_name, p.last_name].filter(Boolean).join(" "),
+      ticket: p.ticket,
+      importedAt: p.imported_at,
+    }));
+  },
+});
+
 /** Organizer action: publish (grants the provider role) or unpublish (revokes it). */
 export async function setProviderPublished(providerId: string, published: boolean) {
   const { error } = await supabase.rpc("admin_set_provider_published", {
