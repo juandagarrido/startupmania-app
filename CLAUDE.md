@@ -152,8 +152,8 @@ Admin (minimum slice of ADM-01…04)
    competing_founder, guest pass → guest, provider/expo/listing tickets → "Expo listing paid"
    (no role: records `portal.provider_payments`, so `/admin` → Listings shows "Paid ✓" on the
    listing with that email and lists paid emails with no listing yet; organizer still publishes).
-   Built Nov 27 (migrations `20261127000000_expo_match_pairs`, `20261127000100_provider_payments`,
-   **not yet applied to live**).
+   Built Nov 27, live Nov 28 (PR #11; migrations `20261127000000_expo_match_pairs` and
+   `20261127000100_provider_payments`, recorded as `20261128232246` / `20261128232315`).
    (b) **Access requests**: the no-access screen lets someone say which ticket they bought + order
    email (`portal.access_requests`, one pending per person); an organizer checks Bevy and approves
    (grants role, source `bevy`, ref `request:<id>`) or declines.
