@@ -177,7 +177,7 @@ export type Database = {
       };
       matches: {
         Row: {
-          category: string;
+          categories: string[];
           created_at: string;
           decided_at: string | null;
           id: string;
@@ -187,7 +187,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          category: string;
+          categories: string[];
           created_at?: string;
           decided_at?: string | null;
           id?: string;
@@ -196,7 +196,7 @@ export type Database = {
           status?: Database["portal"]["Enums"]["match_status"];
         };
         Update: {
-          category?: string;
+          categories?: string[];
           created_at?: string;
           decided_at?: string | null;
           id?: string;
@@ -205,13 +205,6 @@ export type Database = {
           status?: Database["portal"]["Enums"]["match_status"];
         };
         Relationships: [
-          {
-            foreignKeyName: "matches_category_fkey";
-            columns: ["category"];
-            isOneToOne: false;
-            referencedRelation: "support_categories";
-            referencedColumns: ["slug"];
-          },
           {
             foreignKeyName: "matches_person_id_fkey";
             columns: ["person_id"];
@@ -425,6 +418,51 @@ export type Database = {
             columns: ["provider_id"];
             isOneToOne: false;
             referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      provider_payments: {
+        Row: {
+          email: string;
+          first_name: string | null;
+          id: string;
+          imported_at: string;
+          imported_by: string | null;
+          last_name: string | null;
+          source: Database["portal"]["Enums"]["entitlement_source"];
+          source_ref: string;
+          ticket: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+          first_name?: string | null;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          last_name?: string | null;
+          source?: Database["portal"]["Enums"]["entitlement_source"];
+          source_ref: string;
+          ticket?: string | null;
+        };
+        Update: {
+          email?: string;
+          first_name?: string | null;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          last_name?: string | null;
+          source?: Database["portal"]["Enums"]["entitlement_source"];
+          source_ref?: string;
+          ticket?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "provider_payments_imported_by_fkey";
+            columns: ["imported_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
             referencedColumns: ["id"];
           },
         ];
@@ -650,7 +688,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           business_name: string;
-          category: string;
+          categories: string[];
           consultation_details: string;
           created_at: string;
           decided_at: string;

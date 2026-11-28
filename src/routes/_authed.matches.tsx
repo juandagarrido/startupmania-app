@@ -106,7 +106,7 @@ function Inbox({ personId }: { personId: string }) {
                   match={m}
                   personId={personId}
                   open={open}
-                  categoryLabel={labels.get(m.category) ?? m.category}
+                  categoryLabels={m.categories.map((c) => labels.get(c) ?? c)}
                 />
               ))}
             </ul>
@@ -121,12 +121,12 @@ function MatchCard({
   match: m,
   personId,
   open,
-  categoryLabel,
+  categoryLabels,
 }: {
   match: InboxMatch;
   personId: string;
   open: boolean;
-  categoryLabel: string;
+  categoryLabels: string[];
 }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -165,7 +165,8 @@ function MatchCard({
       </dl>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="font-normal">
-          <span className="text-muted-foreground">{copy.matchedOn}:</span>&nbsp;{categoryLabel}
+          <span className="text-muted-foreground">{copy.matchedOn}:</span>&nbsp;
+          {categoryLabels.join(", ")}
         </Badge>
         {!m.providerListed && (
           <Badge variant="outline" className="font-normal text-muted-foreground">

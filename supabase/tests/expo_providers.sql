@@ -147,7 +147,7 @@ do $$ begin
           where p.email = 'acme@example.com' and e.role = 'provider' and e.source = 'manual'
             and e.revoked_at is null and e.granted_by is not null) = 1,
          'provider entitlement granted by the admin';
-  assert (select array_agg(category) from portal.matches) = '{finance}',
+  assert (select count(*) from portal.matches) = 1 and (select categories from portal.matches) = '{finance}',
          'publishing backfills the founder''s finance match';
   assert exists (select 1 from portal.audit_log where action = 'provider.published'), 'audited';
 end $$;
@@ -172,17 +172,21 @@ end $$;
 -- ---------------------------------------------------------------------------
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000e101';
 do $$ begin
-  assert (select count(*) from portal.matches where status = 'pending') = 2, 'founder has finance + gtm matches';
-  update portal.matches set decided_at = now() where category = 'gtm';
-  assert (select decided_at is null from portal.matches where category = 'gtm'), 'decided_at not settable by hand';
+  -- The provider added gtm: it joins the existing match instead of making a second one.
+  assert (select count(*) from portal.matches where status = 'pending') = 1
+     and (select categories from portal.matches) = '{finance,gtm}', 'one match for the pair, both categories';
+  update portal.matches set decided_at = now();
+  assert (select decided_at is null from portal.matches), 'decided_at not settable by hand';
 
-  update portal.matches set status = 'approved' where category = 'finance';
-  update portal.matches set status = 'declined' where category = 'gtm';
-  assert (select bool_and(decided_at is not null) from portal.matches), 'decisions stamped';
+  update portal.matches set status = 'declined';
+  assert (select decided_at is not null from portal.matches), 'decline stamped';
+  assert (select count(*) from portal.introductions) = 0, 'decline: no introduction';
+  update portal.matches set status = 'approved';  -- declines are reversible
+  assert (select decided_at is not null from portal.matches), 'approval stamped';
   assert (select count(*) from portal.introductions) = 1, 'approval creates one introduction (founder sees it)';
 
   begin
-    update portal.matches set status = 'declined' where category = 'finance';
+    update portal.matches set status = 'declined';
     assert false, 'approved match was undone';
   exception when insufficient_privilege then null;
   end;
@@ -195,7 +199,8 @@ end $$;
 
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000e102';
 do $$ begin
-  assert (select array_agg(category) from portal.matches) = '{finance}', 'provider sees only the approved match';
+  assert (select count(*) from portal.matches where status = 'approved') = 1
+     and (select count(*) from portal.matches) = 1, 'provider sees the approved match';
   assert (select count(*) from portal.introductions) = 1, 'provider sees the introduction';
 end $$;
 
@@ -215,7 +220,8 @@ begin
      and r.founder_last_name = 'Founder' and r.startup_name = 'Founder Startup'
      and r.provider_email = 'acme@example.com' and r.provider_first_name = 'Ada'
      and r.business_name = 'Acme Advisory'
-     and r.category_label = (select label from portal.support_categories where slug = 'finance'),
+     and r.category_labels = array(select label from portal.support_categories
+                                   where slug in ('finance', 'gtm') order by sort),
      'queue row has the founder''s contact: ' || row_to_json(r)::text;
   m := r.match_id;
 
@@ -244,19 +250,17 @@ do $$ begin
   assert portal_private.set_provider_published((select id from portal.providers), false) is null, 'unpublished';
   assert (select revoked_at is not null from portal.entitlements where role = 'provider'), 'entitlement revoked';
 end $$;
-insert into portal.matches (person_id, provider_id, category)
-select pe.id, p.id, 'legal' from portal.people pe, portal.providers p where pe.email = 'founder@example.com';
-set local role authenticated;
-set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000e101';
+insert into portal.people (email) values ('second@example.com');
+insert into portal.matches (person_id, provider_id, categories)
+select pe.id, p.id, '{legal}' from portal.people pe, portal.providers p where pe.email = 'second@example.com';
 do $$ begin
   begin
-    update portal.matches set status = 'approved' where category = 'legal';
+    update portal.matches set status = 'approved'
+    where person_id = (select id from portal.people where email = 'second@example.com');
     assert false, 'approved a match with an unlisted provider';
   exception when invalid_parameter_value then null;
   end;
 end $$;
-reset role;
-set local request.jwt.claim.sub = '';
 do $$ begin
   perform portal_private.set_provider_published((select id from portal.providers), true);
   assert (select count(*) from portal.entitlements where role = 'provider' and revoked_at is null) = 1,

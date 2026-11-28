@@ -54,15 +54,17 @@ end $$;
 -- Opt in: backfills a match for the category already picked.
 update portal.people set expo_opt_in = true where id = portal_private.current_person_id();
 do $$ begin
-  assert (select count(*) from portal.matches where category = 'finance' and status = 'pending') = 1,
+  assert (select count(*) from portal.matches where categories = '{finance}' and status = 'pending') = 1,
          'opt-in backfills finance match, got ' || (select count(*) from portal.matches);
 end $$;
 
--- Opted in: a new category matches immediately; removing it leaves the pending match.
+-- Opted in: a new category shared with the same provider joins the existing match (one match
+-- per founder-provider pair); removing it leaves the match as it was.
 insert into portal.person_categories (person_id, category) values (portal_private.current_person_id(), 'legal');
 delete from portal.person_categories where category = 'legal';
 do $$ begin
-  assert (select count(*) from portal.matches) = 2, 'legal matched and survives removal';
+  assert (select count(*) from portal.matches) = 1, 'still one match for the pair';
+  assert (select categories from portal.matches) = '{finance,legal}', 'legal added and survives removal';
 end $$;
 
 -- Opting out again: no new matches, existing ones stay; toggling back is idempotent.
@@ -70,7 +72,8 @@ update portal.people set expo_opt_in = false where id = portal_private.current_p
 insert into portal.person_categories (person_id, category) values (portal_private.current_person_id(), 'legal');
 update portal.people set expo_opt_in = true where id = portal_private.current_person_id();
 do $$ begin
-  assert (select count(*) from portal.matches) = 2, 'out → in: no duplicates, pending kept';
+  assert (select count(*) from portal.matches) = 1
+     and (select categories from portal.matches) = '{finance,legal}', 'out → in: no duplicates, pending kept';
 end $$;
 
 -- Plain account (no roles): can't add categories, can't browse.

@@ -27,7 +27,7 @@ type PendingIntro = {
   founder_last_name: string | null;
   founder_email: string;
   startup_name: string | null;
-  category_label: string;
+  category_labels: string[];
 };
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
@@ -65,7 +65,7 @@ async function sendPending() {
       founderName,
       founderEmail: p.founder_email,
       startupName: p.startup_name,
-      categoryLabel: p.category_label,
+      categoryLabels: p.category_labels,
     };
     let emailId: string | null = null;
     let error: string | null = null;

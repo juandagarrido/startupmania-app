@@ -9,8 +9,8 @@ export type MatchStatus = Database["portal"]["Enums"]["match_status"];
 export type InboxMatch = {
   id: string;
   status: MatchStatus;
-  /** The category slug this match was made on. */
-  category: string;
+  /** Every category this match was made on (slugs, in the categories' display order). */
+  categories: string[];
   createdAt: string;
   decidedAt: string | null;
   providerName: string;
@@ -26,7 +26,8 @@ export type InboxMatch = {
 
 /**
  * The founder's matches (EXPO-10), through portal.my_matches(): introductions always; pending and
- * declined only while the provider is listed and the Expo is open. Sorted pending → approved → declined.
+ * declined only while the provider is listed and the Expo is open. Sorted pending → approved →
+ * declined; pending ones with the most shared categories first.
  */
 export const myMatchesQuery = (personId: string) =>
   queryOptions({
@@ -38,7 +39,7 @@ export const myMatchesQuery = (personId: string) =>
       return data.map((m) => ({
         id: m.match_id,
         status: m.status,
-        category: m.category,
+        categories: m.categories,
         createdAt: m.created_at,
         decidedAt: m.decided_at ?? null,
         providerName: m.business_name,

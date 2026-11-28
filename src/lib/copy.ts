@@ -326,9 +326,16 @@ export const admin = {
 
   // Listings (was the whole page in step 5)
   listingsIntro:
-    "Publish a listing once the provider is approved (and has paid, if that applies). " +
-    "Publishing shows it in the directory, gives the provider access, and, for matching " +
-    "listings, starts suggesting founders.",
+    'Publish a listing once it looks right and the provider has paid. "Paid" comes from Expo ' +
+    "listing tickets in the Bevy import (matched by email). Publishing shows it in the " +
+    "directory, gives the provider access, and, for matching listings, starts suggesting founders.",
+  paid: "Paid",
+  notPaid: "No payment found",
+  paidTicket: (ticket: string) => `Paid: ${ticket}`,
+  paidNoListing: "Paid, no listing yet",
+  paidNoListingIntro:
+    "Bought an Expo listing in Bevy but haven't filled in the listing form (or used another " +
+    "email). Send them app.startupmania.org/provider.",
   pending: "Waiting for review",
   live: "Live",
   publish: "Publish",
@@ -374,13 +381,24 @@ export const admin = {
     "No ID column picked: each email + ticket type counts as one ticket, so claim-once can't " +
     "tell two orders apart.",
   tickets: "Ticket types",
-  ticketsHint: 'Pick the role each ticket type gives. "Skip" leaves those rows out.',
+  ticketsHint:
+    'Pick the role each ticket type gives. "Expo listing paid" marks the provider\'s listing as ' +
+    'paid in Listings (you still publish it). "Skip" leaves those rows out.',
+  paidListingOption: "Expo listing paid",
   skip: "Skip",
   rowsReady: (n: number) => `${n} ${n === 1 ? "row" : "rows"} ready to import.`,
   importButton: "Import",
   importing: "Importing…",
-  importResult: (r: { granted: number; already: number; people: number; skipped: number }) =>
-    `Done: ${r.granted} roles given (${r.people} new people), ${r.already} already in, ${r.skipped} skipped.`,
+  importResult: (r: {
+    granted: number;
+    already: number;
+    people: number;
+    listingsPaid: number;
+    skipped: number;
+  }) =>
+    `Done: ${r.granted} roles given (${r.people} new people), ` +
+    (r.listingsPaid ? `${r.listingsPaid} Expo listings marked paid, ` : "") +
+    `${r.already} already in, ${r.skipped} skipped.`,
   skippedReasons: {
     invalid: "missing or bad email / ID",
     claimed: "ticket ID already used by someone else",
@@ -410,7 +428,13 @@ export type IntroEmail = {
   founderName: string;
   founderEmail: string;
   startupName: string | null;
-  categoryLabel: string;
+  /** Every category the match was made on, in display order (at least one). */
+  categoryLabels: string[];
+};
+/** "A" · "A" and "B" · "A", "B" and "C" */
+const quotedList = (items: string[]) => {
+  const q = items.map((i) => `"${i}"`);
+  return q.length <= 1 ? (q[0] ?? "") : `${q.slice(0, -1).join(", ")} and ${q[q.length - 1]}`;
 };
 export const introEmail = {
   subject: (i: IntroEmail) =>
@@ -420,7 +444,7 @@ export const introEmail = {
       `Hi ${i.providerFirstName ?? "there"},`,
       "",
       `${i.founderName}${i.startupName ? ` of ${i.startupName}` : ""} asked for help with ` +
-        `"${i.categoryLabel}" and approved an introduction to ${i.businessName} through the ` +
+        `${quotedList(i.categoryLabels)} and approved an introduction to ${i.businessName} through the ` +
         "Startup Mania Services Expo.",
       "",
       `Name: ${i.founderName}`,

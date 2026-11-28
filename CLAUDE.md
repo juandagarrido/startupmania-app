@@ -58,9 +58,11 @@ Services Expo (EXPO-01…17)
 - Provider signup: required fields + capacity checkbox + categories + level (directory/matching).
 - Directory visible to applicants/attendees/providers while `expo_match_close_at` is unset or in
   the future.
-- Matching runs in the DB (triggers in the init migration): category selected ↔ matching-level
-  provider in that category. Directory-level providers never match. Removing a category leaves
-  pending matches in place.
+- Matching runs in the DB (triggers → `portal_private.add_matches`): category selected ↔
+  matching-level provider in that category. **One match per founder–provider pair** with every
+  shared category in `matches.categories` (a newly shared category joins the existing match, never
+  a second intro). Inbox ranks pending matches by number of shared categories. Directory-level
+  providers never match. Removing a category leaves pending matches in place.
 - Founder approves/declines each match. Approval → `introductions` row → intro email to provider
   with the founder's contact. No follow-ups from the app.
 - Expectation copy at provider signup and at approval (follow-up is the provider's job, no
@@ -147,7 +149,11 @@ Admin (minimum slice of ADM-01…04)
    email; linked at first sign-in) and grants `bevy` entitlements with `source_ref` = Bevy
    attendee/order id (claim-once). Re-import is a no-op; revoked stays revoked.
    Default ticket → role: attendee tickets/"Startup Pass" → attendee, Tournament Competitor Pass →
-   competing_founder, guest pass → guest, provider/expo tickets → skip (publish instead).
+   competing_founder, guest pass → guest, provider/expo/listing tickets → "Expo listing paid"
+   (no role: records `portal.provider_payments`, so `/admin` → Listings shows "Paid ✓" on the
+   listing with that email and lists paid emails with no listing yet; organizer still publishes).
+   Built Nov 27, live Nov 28 (PR #11; migrations `20261127000000_expo_match_pairs` and
+   `20261127000100_provider_payments`, recorded as `20261128232246` / `20261128232315`).
    (b) **Access requests**: the no-access screen lets someone say which ticket they bought + order
    email (`portal.access_requests`, one pending per person); an organizer checks Bevy and approves
    (grants role, source `bevy`, ref `request:<id>`) or declines.
