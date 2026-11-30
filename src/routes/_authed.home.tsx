@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { ExpoPreferences } from "@/components/expo/expo-preferences";
+import { ProviderIntroductions } from "@/components/expo/provider-introductions";
 import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks/use-me";
 import { home } from "@/lib/copy";
@@ -33,6 +34,8 @@ function Home() {
       {founder && <MatchesCard personId={me.person.id} />}
 
       {founder && <ExpoPreferences personId={me.person.id} />}
+
+      {me.roles.includes("provider") && <ProviderIntroductions personId={me.person.id} />}
 
       {me.roles.includes("provider") && (
         <Link to="/provider" className="block space-y-1 rounded-xl border bg-card p-5">

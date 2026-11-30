@@ -167,3 +167,38 @@ export async function setProviderPublished(providerId: string, published: boolea
   });
   if (error) throw error;
 }
+
+export type ProviderIntroduction = {
+  matchId: string;
+  approvedAt: string;
+  founderName: string;
+  founderEmail: string;
+  startupName: string | null;
+  startupDescription: string | null;
+  /** Category slugs the match was made on, in display order. */
+  categories: string[];
+};
+
+/**
+ * Founders who approved an introduction to this provider's listing (portal.my_introductions):
+ * approved matches only, newest first, still shown after unpublish or close.
+ */
+export const myIntroductionsQuery = (personId: string) =>
+  queryOptions({
+    queryKey: ["my_introductions", personId],
+    queryFn: async (): Promise<ProviderIntroduction[]> => {
+      const { data, error } = await supabase.rpc("my_introductions");
+      if (error) throw error;
+      // The generator types nullable columns as non-null; treat them as possibly null.
+      return data.map((r) => ({
+        matchId: r.match_id,
+        approvedAt: r.approved_at,
+        founderName:
+          [r.founder_first_name, r.founder_last_name].filter(Boolean).join(" ") || r.founder_email,
+        founderEmail: r.founder_email,
+        startupName: r.startup_name ?? null,
+        startupDescription: r.startup_description ?? null,
+        categories: r.categories,
+      }));
+    },
+  });

@@ -691,6 +691,19 @@ export type Database = {
       };
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      my_introductions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          approved_at: string;
+          categories: string[];
+          founder_email: string;
+          founder_first_name: string;
+          founder_last_name: string;
+          match_id: string;
+          startup_description: string;
+          startup_name: string;
+        }[];
+      };
       my_matches: {
         Args: Record<PropertyKey, never>;
         Returns: {
