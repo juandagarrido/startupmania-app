@@ -64,7 +64,7 @@ export const onboardingEmail = {
   subject: "Your Startup Mania portal is ready",
   body: (firstName: string | null, appUrl: string) =>
     [
-      `Hi ${firstName ?? "there"},`,
+      `Hi${firstName ? ` ${firstName}` : ""},`,
       "",
       "Thanks for applying to Startup Mania 3. While we review applications, tell us what help " +
         "your startup needs and we'll introduce you to Services Expo providers — only the ones " +
@@ -76,16 +76,32 @@ export const onboardingEmail = {
     ].join("\n"),
 };
 
+/** A sync error in plain words (organizers see the raw one in /admin). */
+export function syncErrorText(raw: string): string {
+  const status = raw.match(/Airtable (\d{3})/)?.[1];
+  if (status === "401")
+    return "Airtable rejected the token (401). It may have been deleted or expired.";
+  if (status === "403")
+    return "Airtable refused access (403). The token has probably lost access to the Applications base.";
+  if (status === "404")
+    return "Airtable couldn't find the Applications base or table (404). It may have been moved or deleted.";
+  if (status === "429")
+    return "Airtable is limiting requests (429). The free plan allows 1,000 calls a month.";
+  if (status?.startsWith("5"))
+    return `Airtable had a server error (${status}). The next run will try again.`;
+  return raw.replace(/^Error:\s*/, "").slice(0, 300);
+}
+
 // Emailed to organizers when the nightly Airtable sync fails (supabase/functions/airtable-sync).
 export const syncAlertEmail = {
   subject: "Startup Mania portal: Airtable sync failed",
   body: (firstName: string | null, error: string, lastSuccess: string | null, appUrl: string) =>
     [
-      `Hi ${firstName ?? "there"},`,
+      `Hi${firstName ? ` ${firstName}` : ""},`,
       "",
-      "Last night's Airtable sync failed, so new applicants aren't getting into the portal.",
+      "The Airtable sync failed, so new applicants aren't getting into the portal.",
       "",
-      `Error: ${error}`,
+      syncErrorText(error),
       `Last successful sync: ${lastSuccess ?? "none recorded"}`,
       "",
       `Status: ${appUrl}/admin`,
@@ -452,7 +468,7 @@ export const introEmail = {
     `Startup Mania intro: ${i.founderName}${i.startupName ? ` (${i.startupName})` : ""}`,
   body: (i: IntroEmail) =>
     [
-      `Hi ${i.providerFirstName ?? "there"},`,
+      `Hi${i.providerFirstName ? ` ${i.providerFirstName}` : ""},`,
       "",
       `${i.founderName}${i.startupName ? ` of ${i.startupName}` : ""} approved an introduction ` +
         `to ${i.businessName} for help with ${quotedList(i.categoryLabels)}.`,
