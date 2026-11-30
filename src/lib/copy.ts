@@ -25,20 +25,19 @@ export const signIn = {
 export const appShell = {
   name: "Startup Mania",
   signOut: "Sign out",
-  demoRibbon: "Demo account: everything here is sample data. Real participants never see it.",
+  demoRibbon: "Demo account: sample data only.",
 };
 
 // DRAFT — signed in, but no active entitlement (or the login couldn't be matched to a person).
 export const noAccess = {
-  title: "You're signed in, but there's nothing here for you yet",
+  title: "Nothing here for you yet",
   body: (email: string) =>
-    `We don't have a Startup Mania application or registration for ${email} yet. ` +
-    "Applicants get access as soon as their application comes through. " +
-    "If you applied or registered with a different email, sign out and use that one.",
+    `We don't have an application or ticket for ${email}. ` +
+    "Used a different email? Sign out and try that one.",
   signOut: "Sign out and try another email",
   // DRAFT — the way in for service providers (they self-select; listing waits for organizer review).
   providerPrompt: "Offering services to startups?",
-  providerCta: "Apply to list your business in the Services Expo",
+  providerCta: "List your business",
   // DRAFT — "I bought a ticket" request (Bevy isn't connected; an organizer checks the order).
   requestPrompt: "Bought a Startup Mania ticket in Bevy?",
   requestCta: "Tell us which ticket",
@@ -49,14 +48,12 @@ export const noAccess = {
     guest: "Guest pass (team member, competition day)",
   } as Record<string, string>,
   requestOrderEmail: "Email on the Bevy order",
-  requestOrderEmailHint: "If it's different from the one you signed in with.",
+  requestOrderEmailHint: "If different from your sign-in email.",
   requestNote: "Anything else? (optional)",
   requestSubmit: "Send to organizers",
   requestCancel: "Cancel",
-  requestPending:
-    "Thanks — an organizer will check your order in Bevy and give you access. We'll have it sorted soon.",
-  requestDeclined:
-    "We couldn't match that request to a Bevy order. Check the email on your order and try again.",
+  requestPending: "Thanks. We'll check your order and give you access.",
+  requestDeclined: "We couldn't find that order. Check the order email and try again.",
   requestDuplicate: "You already have a request waiting.",
   requestError: "Couldn't send that. Try again.",
 };
@@ -69,11 +66,11 @@ export const onboardingEmail = {
     [
       `Hi ${firstName ?? "there"},`,
       "",
-      "Thanks for applying to Startup Mania 3. While we review applications, you can already use " +
-        "the Startup Mania portal: pick the kinds of help your startup needs and we'll connect you " +
-        "with Services Expo providers who offer it. You decide which introductions happen.",
+      "Thanks for applying to Startup Mania 3. While we review applications, tell us what help " +
+        "your startup needs and we'll introduce you to Services Expo providers — only the ones " +
+        "you approve.",
       "",
-      `Sign in with this email address at ${appUrl}. We'll email you a 6-digit code — no password.`,
+      `Sign in at ${appUrl} with this email. We'll send you a code.`,
       "",
       "Startup Grind Chicago",
     ].join("\n"),
@@ -88,17 +85,15 @@ export const notFound = {
 export const expo = {
   // DRAFT — shown at provider signup (EXPO-02): follow-up is the provider's job, no outcome guaranteed.
   providerExpectations:
-    "When a founder approves a match, we'll email you an introduction with their contact details. " +
-    "From there, following up is up to you. Startup Mania makes the introduction; it doesn't " +
-    "guarantee a meeting, a reply, or any outcome.",
-  capacityCheckbox: "I have the capacity to respond to founders who approve a match.", // DRAFT
+    "When a founder approves a match, we'll email you their contact details. " +
+    "Following up is up to you; we don't guarantee any outcome.",
+  capacityCheckbox: "I have capacity to respond to founders.", // DRAFT
 
   // DRAFT — shown when a founder approves a match (EXPO-10/11/12). Step 6 added the "no outcome"
   // sentence, which EXPO-12 requires at approval.
   approveExpectations:
-    "Approving shares your name and email with this provider, and we'll send them an introduction. " +
-    "Following up is up to them, and we can't promise a reply or any outcome. " +
-    "We don't send reminders, and there's no obligation on either side.",
+    "We'll send this provider your name and email. " +
+    "Following up is up to them, and we can't promise a reply or any outcome.",
   approve: "Approve",
   decline: "Decline",
 
@@ -117,52 +112,42 @@ export const nav = {
 export const home = {
   greeting: (firstName: string | null) => (firstName ? `Hi ${firstName}` : "Welcome"),
   intro:
-    "Startup Mania's Services Expo connects founders with service providers — lawyers, " +
-    "accountants, recruiters and more — who work with early-stage startups.",
+    "The Services Expo connects founders with lawyers, accountants, recruiters and other " +
+    "providers who work with startups.",
   browseDirectory: "Browse the directory",
-  notFounder: "Browse the Services Expo directory to see the providers taking part this year.",
+  notFounder: "See this year's Services Expo providers.",
   // DRAFT — roles that don't have app features yet (guests: competition day only, PROF-08).
   guest:
-    "You're registered as a guest for competition day. Schedules and your team's page arrive " +
-    "here closer to the event.",
-  comingSoon: "You're registered. More arrives here closer to the event.",
+    "You're a guest for competition day. Schedules and your team page will appear here closer " +
+    "to the event.",
+  comingSoon: "You're registered. More here closer to the event.",
   providerCard: "Your Services Expo listing", // DRAFT
-  providerCardBody: "See your listing's status and keep it up to date.", // DRAFT
-  becomeProvider: "Offer services to startups? List your business in the Services Expo.", // DRAFT
+  providerCardBody: "Check its status and keep it up to date.", // DRAFT
+  becomeProvider: "Offer services to startups? List your business.", // DRAFT
   matchesCard: "Your provider matches", // DRAFT
   matchesCardBody: (pending: number) =>
     // DRAFT
-    pending === 0
-      ? "See the providers you've been matched and introduced to."
-      : `${pending} ${pending === 1 ? "match is" : "matches are"} waiting for your decision.`,
+    pending === 0 ? "Your matches and introductions." : `${pending} waiting for your decision.`,
 
   // DRAFT — providers: founders who approved an introduction (portal.my_introductions).
   introsTitle: "Founders who want to meet you",
-  introsIntro:
-    "These founders matched with your listing and asked to be introduced. Reach out by email — " +
-    "following up is up to you.",
-  introsEmpty:
-    "No introductions yet. When a founder matched with your listing asks to meet you, they'll " +
-    "show up here with their contact details.",
+  introsIntro: "Reach out by email.",
+  introsEmpty: "No introductions yet. Founders who approve a match show up here.",
   introsMatchedOn: (labels: string) => `Matched on ${labels}`,
   introsApproved: (date: string) => `Asked to meet ${date}`,
-  introsError: "Couldn't load your introductions. Try again in a moment.",
+  introsError: "Couldn't load introductions. Try again.",
 };
 
 // DRAFT — category editing + matching opt-in (EXPO-04/07/08), on /home for applicants.
 export const expoPrefs = {
   title: "What does your startup need help with?",
-  body:
-    "Pick the kinds of support you're looking for. When a provider offering it joins, " +
-    "we'll suggest a match — nothing is shared until you approve it.",
+  body: "We'll match you with providers who offer it. Nothing is shared until you approve.",
   saveError: "Couldn't save that change. Try again.",
   optInLabel: "Match me with Expo providers",
-  optInOn: "You'll get match suggestions for the categories you picked. You approve each one.",
-  optInOff:
-    "Matching is off, so you won't get suggestions. You can still browse the directory, " +
-    "and switch matching on any time.",
+  optInOn: "You approve each match.",
+  optInOff: "Matching is off. You can still browse the directory.",
   noCategories: "Pick at least one category to get matches.",
-  closed: "Expo matching has closed for this year. You can still see what you picked.",
+  closed: "Expo matching is closed for this year.",
 };
 
 // DRAFT — /directory.
@@ -186,35 +171,32 @@ export const directory = {
 // What's shown after the match flow closes is a default (Brittany's call): introductions only.
 export const matches = {
   title: "Your provider matches",
-  intro:
-    "Providers who offer help in the categories you picked. Nothing is shared until you approve " +
-    "a match — then we introduce you by email.",
+  intro: "Approve a match and we'll introduce you by email. Nothing is shared until then.",
   pending: "Waiting for you",
   introduced: "Introduced",
   declined: "Declined",
   matchedOn: "Matched on",
   introducedOn: (date: string) => `Introduced ${date}`,
-  introducedBody: "We've shared your name and email. They'll follow up with you directly.",
+  introducedBody: "We shared your name and email. They'll reach out.",
   unlisted: "No longer in the directory",
   reconsider: "Changed your mind? You can still approve.",
   confirmTitle: (name: string) => `Introduce yourself to ${name}?`,
   confirmApprove: "Approve and introduce me",
   cancel: "Cancel",
-  approved: (name: string) => `Done — we're introducing you to ${name}.`,
-  declinedToast: "Declined. You can still approve it later from this page.",
+  approved: (name: string) => `Introducing you to ${name}.`,
+  declinedToast: "Declined. You can still approve it later.",
   errors: {
-    alreadyApproved: "You've already approved this one, so the introduction is on its way.",
-    unlisted: "This provider is no longer listed, so we can't introduce you.",
-    closed: "Expo matching has closed for this year, so matches can't be changed.",
+    alreadyApproved: "Already approved — the introduction is on its way.",
+    unlisted: "This provider is no longer listed.",
+    closed: "Expo matching is closed.",
     other: "That didn't work. Try again.",
   },
-  empty:
-    "No matches yet. When a provider offering help in one of your categories joins, they'll show up here.",
-  emptyNoPrefs: "Pick the kinds of help you need on your home page to start getting matches.",
+  empty: "No matches yet. They'll show up here as providers join.",
+  emptyNoPrefs: "Pick the help you need on your home page to get matches.",
   editCategories: "Edit your categories",
-  closed: "Expo matching has closed for this year. Your introductions stay here for reference.",
-  closedEmpty: "Expo matching has closed for this year.",
-  notFounder: "Matches are for founders who applied to Startup Mania.",
+  closed: "Expo matching is closed. Your introductions stay here.",
+  closedEmpty: "Expo matching is closed.",
+  notFounder: "Matches are for Startup Mania applicants.",
   loadError: "Couldn't load your matches. Refresh to try again.",
 };
 
@@ -222,24 +204,20 @@ export const matches = {
 // providers table; which fields are required is Brittany's call (defaults marked in the PR).
 export const providerForm = {
   title: "Your Services Expo listing",
-  intro:
-    "Tell founders what you offer. An organizer reviews every listing before it appears in " +
-    "the directory or gets matched with founders.",
+  intro: "Tell founders what you offer. We review every listing before it goes live.",
   statusPending: "Waiting for review",
-  statusPendingBody:
-    "Thanks — we've got your listing. An organizer will review it and let you know when it's live. " +
-    "You can keep editing it in the meantime.",
+  statusPendingBody: "We'll let you know when it's live. You can keep editing.",
   statusLive: "Live in the directory",
-  statusLiveBody: "Founders can see your listing. Changes you save show up right away.",
+  statusLiveBody: "Founders can see it. Changes show up right away.",
   firstName: "First name",
   lastName: "Last name",
   businessName: "Business name",
   linkUrl: "Website",
-  linkUrlHint: "Where founders can learn more about you.",
+  linkUrlHint: "Where founders can learn more.",
   whatWeDo: "What you do",
-  whatWeDoHint: "The services you offer startups, in a sentence or two.",
+  whatWeDoHint: "A sentence or two.",
   whoWeServe: "Who you work with",
-  whoWeServeHint: "Stages, industries or kinds of founders you serve best.",
+  whoWeServeHint: "Stages, industries or kinds of founders.",
   proofPoints: "Track record (optional)",
   proofPointsHint: "Results, notable clients, years in practice.",
   categories: "Categories",
@@ -252,22 +230,22 @@ export const providerForm = {
     },
     matching: {
       label: "Directory + matching",
-      body: "Also get introduced to founders who ask for help in your categories and approve the match.",
+      body: "Also get introduced to founders who need help in your categories.",
     },
   },
-  levelLocked: "Your listing type is set. Contact the organizers to change it.",
+  levelLocked: "Contact the organizers to change your listing type.",
   freeConsultation: "I offer a free consultation to Startup Mania founders",
   consultationDetails: "Consultation details",
   consultationDetailsHint: "e.g. a free 30-minute call.",
   submit: "Submit for review",
   save: "Save changes",
   saved: "Saved.",
-  saveError: "Couldn't save your listing. Check the fields and try again.",
+  saveError: "Couldn't save. Check the fields and try again.",
   required: "Required",
   invalidUrl: "Enter a web address, like example.com",
   pickCategory: "Pick at least one category.",
-  confirmCapacity: "Please confirm you have capacity.",
-  closed: "The Services Expo isn't taking new listings this year.",
+  confirmCapacity: "Confirm you have capacity.",
+  closed: "The Expo isn't taking new listings this year.",
 };
 
 // DRAFT — /admin: organizer tools (build step 7, minimum slice of ADM-01…04).
@@ -304,8 +282,7 @@ export const admin = {
   },
 
   // People
-  peopleIntro:
-    "Everyone with a login or an application. Roles decide what they can open in the app.",
+  peopleIntro: "Everyone with a login or application. Roles decide what they can open.",
   search: "Search name or email",
   allRoles: "All",
   peopleCount: (shown: number, total: number) =>
@@ -313,10 +290,10 @@ export const admin = {
   noPeople: "Nobody matches.",
   signedIn: "Signed in",
   neverSignedIn: "Hasn't signed in yet",
-  noRoles: 'No roles — sees the "nothing here yet" screen.',
+  noRoles: 'No roles — sees "Nothing here for you yet".',
   revoke: "Revoke",
   confirmRevoke: (role: string, name: string) =>
-    `Revoke ${role} from ${name}? They lose what that role gives them right away.`,
+    `Revoke ${role} from ${name}? Takes effect right away.`,
   revokeProvider: "Unpublish their listing to remove this role.",
   revokedOn: (date: string) => `revoked ${date}`,
   grant: "Give role",
@@ -338,33 +315,25 @@ export const admin = {
   },
 
   // Listings (was the whole page in step 5)
-  listingsIntro:
-    'Publish a listing once it looks right and the provider has paid. "Paid" comes from Expo ' +
-    "listing tickets in the Bevy import (matched by email). Publishing shows it in the " +
-    "directory, gives the provider access, and, for matching listings, starts suggesting founders.",
+  listingsIntro: 'Publish once it looks right and is paid. "Paid" comes from the Bevy import.',
   paid: "Paid",
   notPaid: "No payment found",
   paidTicket: (ticket: string) => `Paid: ${ticket}`,
   paidNoListing: "Paid, no listing yet",
   paidNoListingIntro:
-    "Bought an Expo listing in Bevy but haven't filled in the listing form (or used another " +
-    "email). Send them app.startupmania.org/provider.",
+    "Paid in Bevy, no listing (or a different email). Send them app.startupmania.org/provider.",
   pending: "Waiting for review",
   live: "Live",
   publish: "Publish",
   unpublish: "Unpublish",
-  confirmUnpublish:
-    "Unpublish this listing? It leaves the directory and the provider loses access. " +
-    "Existing introductions stay.",
+  confirmUnpublish: "Unpublish? It leaves the directory. Existing introductions stay.",
   empty: "No provider listings yet.",
   matchCount: (n: number) => (n === 1 ? "1 match" : `${n} matches`),
   zeroMatchesOnly: "Live matching listings with no matches",
   noZeroMatches: "Every live matching listing has at least one match.",
 
   // Requests ("I bought a ticket")
-  requestsIntro:
-    "People who signed in and say they bought a ticket. Check the order in Bevy, then approve " +
-    "to give them the role, or decline.",
+  requestsIntro: "Check the order in Bevy, then approve or decline.",
   noRequests: "No requests waiting.",
   orderEmail: "Order email",
   approveAs: "Approve as",
@@ -376,9 +345,8 @@ export const admin = {
 
   // Bevy import
   importIntro:
-    "Export the attendee list from the event's Bevy dashboard as CSV and upload it here. " +
-    "Each ticket gives its holder a role; they get in when they sign in with that email. " +
-    "Uploading the same file again changes nothing.",
+    "Upload the attendee CSV from Bevy. Each ticket gives a role when that person signs in. " +
+    "Re-uploading changes nothing.",
   chooseFile: "Choose CSV file",
   columns: "Columns",
   columnLabels: {
@@ -390,13 +358,11 @@ export const admin = {
     ref: "Order / attendee ID",
   },
   noColumn: "— none —",
-  noRefWarning:
-    "No ID column picked: each email + ticket type counts as one ticket, so claim-once can't " +
-    "tell two orders apart.",
+  noRefWarning: "No ID column: two orders with the same email and ticket type count as one.",
   tickets: "Ticket types",
   ticketsHint:
-    'Pick the role each ticket type gives. "Expo listing paid" marks the provider\'s listing as ' +
-    'paid in Listings (you still publish it). "Skip" leaves those rows out.',
+    'Pick a role per ticket type. "Expo listing paid" marks the listing paid (you still ' +
+    'publish). "Skip" leaves rows out.',
   paidListingOption: "Expo listing paid",
   skip: "Skip",
   rowsReady: (n: number) => `${n} ${n === 1 ? "row" : "rows"} ready to import.`,
@@ -420,23 +386,22 @@ export const admin = {
 
   // Demo account (portal.people.is_demo): sample data only
   demoTitle: "Demo data",
-  demoIntro:
-    "This is the demo account. Every person, listing and match you see is sample data, and nothing you do here reaches real participants or sends email. Resetting puts the sample data back the way it started.",
+  demoIntro: "Everything here is sample data. Nothing reaches real participants or sends email.",
   demoReset: "Reset demo data",
   demoResetDone: "Demo data reset.",
-  demoRealOnly: "The close date and Bevy import only work on real accounts.",
+  demoRealOnly: "Close date and Bevy import are for real accounts only.",
 
   // Expo settings
-  expoIntro: "When matching closes, the directory closes and founders can't approve or decline.",
+  expoIntro: "After this, the directory closes and founders can't approve or decline.",
   closeAt: "Matching closes",
-  closeAtHint: "Planned as one week after the event. Times are in your timezone.",
+  closeAtHint: "Planned: one week after the event. In your timezone.",
   closeNotSet: "No close date set — the Expo stays open.",
   openUntil: (date: string) => `Open until ${date}.`,
   closedSince: (date: string) => `Closed since ${date}.`,
   save: "Save",
   clear: "Clear date",
   suggestions: "Provider suggestions",
-  suggestionsIntro: "Providers founders suggested who aren't in the Expo yet (outreach leads).",
+  suggestionsIntro: "Providers founders suggested (outreach leads).",
   noSuggestions: "No suggestions yet.",
 };
 
@@ -464,16 +429,14 @@ export const introEmail = {
     [
       `Hi ${i.providerFirstName ?? "there"},`,
       "",
-      `${i.founderName}${i.startupName ? ` of ${i.startupName}` : ""} asked for help with ` +
-        `${quotedList(i.categoryLabels)} and approved an introduction to ${i.businessName} through the ` +
-        "Startup Mania Services Expo.",
+      `${i.founderName}${i.startupName ? ` of ${i.startupName}` : ""} approved an introduction ` +
+        `to ${i.businessName} for help with ${quotedList(i.categoryLabels)}.`,
       "",
       `Name: ${i.founderName}`,
       `Email: ${i.founderEmail}`,
       ...(i.startupName ? [`Startup: ${i.startupName}`] : []),
       "",
-      "Reply to this email to reach them directly. Following up is up to you: Startup Mania " +
-        "makes the introduction and won't send reminders to either of you.",
+      "Reply to reach them directly. Following up is up to you.",
       "",
       "Startup Grind Chicago",
       brand.matchCredit,
