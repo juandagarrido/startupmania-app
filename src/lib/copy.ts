@@ -25,6 +25,7 @@ export const signIn = {
 export const appShell = {
   name: "Startup Mania",
   signOut: "Sign out",
+  demoRibbon: "Demo account: everything here is sample data. Real participants never see it.",
 };
 
 // DRAFT — signed in, but no active entitlement (or the login couldn't be matched to a person).
@@ -404,6 +405,14 @@ export const admin = {
     claimed: "ticket ID already used by someone else",
   } as Record<string, string>,
   parseError: "Couldn't read that file. Is it a CSV export?",
+
+  // Demo account (portal.people.is_demo): sample data only
+  demoTitle: "Demo data",
+  demoIntro:
+    "This is the demo account. Every person, listing and match you see is sample data, and nothing you do here reaches real participants or sends email. Resetting puts the sample data back the way it started.",
+  demoReset: "Reset demo data",
+  demoResetDone: "Demo data reset.",
+  demoRealOnly: "The close date and Bevy import only work on real accounts.",
 
   // Expo settings
   expoIntro: "When matching closes, the directory closes and founders can't approve or decline.",

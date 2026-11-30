@@ -10,7 +10,14 @@ export type Me = {
   /** The login's email (also shown when no person could be linked). */
   email: string;
   /** The portal.people row linked to this login (by the auth trigger). Null only if linking failed. */
-  person: { id: string; email: string; firstName: string | null; lastName: string | null } | null;
+  person: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+    /** Demo login: the database only ever shows it demo data (portal.people.is_demo). */
+    isDemo: boolean;
+  } | null;
   /** Active (unrevoked) entitlements. Access decisions read this, never the login method. */
   roles: Role[];
 };
@@ -19,7 +26,7 @@ async function loadPerson(userId: string, email: string): Promise<Me> {
   const { data, error } = await supabase
     .from("people")
     .select(
-      "id, email, first_name, last_name, entitlements!entitlements_person_id_fkey(role, revoked_at)",
+      "id, email, first_name, last_name, is_demo, entitlements!entitlements_person_id_fkey(role, revoked_at)",
     )
     .eq("auth_user_id", userId)
     .is("entitlements.revoked_at", null)
@@ -35,6 +42,7 @@ async function loadPerson(userId: string, email: string): Promise<Me> {
       email: data.email,
       firstName: data.first_name,
       lastName: data.last_name,
+      isDemo: data.is_demo,
     },
     roles: [...new Set(data.entitlements.map((e) => e.role))],
   };

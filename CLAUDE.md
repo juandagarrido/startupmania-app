@@ -161,6 +161,21 @@ Admin (minimum slice of ADM-01…04)
    attendee); the startup link is a `memberships` row added when the competing founder approves
    (PROF-08, later, with startup profiles), for any ticket type.
 
+## Demo world (built Nov 30, migration `20261130000000_demo_world.sql` applied to live Nov 30, recorded as `20261130154435`; seeded)
+
+Sample data lives in prod, flagged `is_demo` on `people` and `organizations`; everything else
+belongs to its person's world. Rule, enforced in the DB: **you only see, match with, or act on
+your own world.** Real users/organizers never see demo rows (so admin counts stay clean); demo
+logins never see real people. Matching never crosses worlds; no email is queued for demo people;
+demo organizers can't set the close date or run the Bevy import. Only
+`portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins:
+`juanda+demo@aldea.community` (founder + organizer) and `juanda+demo-provider@aldea.community`
+(provider), signing in with the emailed code. Reset: `select portal_private.reset_demo();` in the
+SQL editor or the button in `/admin` → Expo (demo organizer only). **Any new cross-person policy
+or admin action must add `portal_private.in_my_world(...)` / `assert_my_world(...)`**; the
+`portal.admin_*` wrappers hold the world checks. Ad-hoc SQL analytics: add `where not is_demo`.
+Tests: `supabase/tests/demo_world.sql`.
+
 ## Hard constraints
 
 - No paid services. Supabase free tier, Resend free tier, free hosting.

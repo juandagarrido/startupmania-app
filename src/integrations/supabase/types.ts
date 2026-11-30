@@ -278,6 +278,7 @@ export type Database = {
           description: string | null;
           differentiation: string | null;
           id: string;
+          is_demo: boolean;
           kind: Database["portal"]["Enums"]["org_kind"];
           name: string;
           sectors: string[];
@@ -292,6 +293,7 @@ export type Database = {
           description?: string | null;
           differentiation?: string | null;
           id?: string;
+          is_demo?: boolean;
           kind: Database["portal"]["Enums"]["org_kind"];
           name: string;
           sectors?: string[];
@@ -305,6 +307,7 @@ export type Database = {
           description?: string | null;
           differentiation?: string | null;
           id?: string;
+          is_demo?: boolean;
           kind?: Database["portal"]["Enums"]["org_kind"];
           name?: string;
           sectors?: string[];
@@ -323,6 +326,7 @@ export type Database = {
           expo_opt_in: boolean;
           first_name: string | null;
           id: string;
+          is_demo: boolean;
           last_name: string | null;
           linkedin_url: string | null;
           phone: string | null;
@@ -337,6 +341,7 @@ export type Database = {
           expo_opt_in?: boolean;
           first_name?: string | null;
           id?: string;
+          is_demo?: boolean;
           last_name?: string | null;
           linkedin_url?: string | null;
           phone?: string | null;
@@ -350,6 +355,7 @@ export type Database = {
           expo_opt_in?: boolean;
           first_name?: string | null;
           id?: string;
+          is_demo?: boolean;
           last_name?: string | null;
           linkedin_url?: string | null;
           phone?: string | null;
@@ -672,6 +678,7 @@ export type Database = {
         Returns: string;
       };
       admin_import_bevy: { Args: { p_rows: Json }; Returns: Json };
+      admin_reset_demo: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_revoke_entitlement: { Args: { p_entitlement: string }; Returns: undefined };
       admin_set_expo_close: { Args: { p_at: string }; Returns: undefined };
       admin_set_membership: {
