@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { expoCloseQuery, setExpoClose, suggestionsQuery } from "@/lib/admin";
+import { expoCloseQuery, resetDemo, setExpoClose, suggestionsQuery } from "@/lib/admin";
 import { admin as copy } from "@/lib/copy";
 
 /** ISO → value for <input type="datetime-local"> in the organizer's timezone. */
@@ -18,12 +18,39 @@ function toLocalInput(iso: string | null) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function ExpoTab() {
+export function ExpoTab({ demo = false }: { demo?: boolean }) {
   return (
     <div className="space-y-8">
-      <CloseDate />
+      {demo ? <DemoReset /> : <CloseDate />}
       <Suggestions />
     </div>
+  );
+}
+
+/** Demo organizers: re-seed the demo world (portal.admin_reset_demo). */
+function DemoReset() {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+
+  async function reset() {
+    setBusy(true);
+    const problem = await resetDemo().catch(() => "other" as const);
+    if (problem) toast.error(copy.error);
+    else toast.success(copy.demoResetDone);
+    // The seed recreates every demo row (the login's person included), so refetch everything.
+    await queryClient.invalidateQueries();
+    setBusy(false);
+  }
+
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-4">
+      <h3 className="font-display text-lg font-semibold">{copy.demoTitle}</h3>
+      <p className="text-sm text-muted-foreground">{copy.demoIntro}</p>
+      <p className="text-xs text-muted-foreground">{copy.demoRealOnly}</p>
+      <Button variant="outline" disabled={busy} onClick={reset}>
+        {copy.demoReset}
+      </Button>
+    </section>
   );
 }
 

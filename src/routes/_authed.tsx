@@ -68,6 +68,11 @@ function AppLayout() {
           {appShell.signOut}
         </button>
       </header>
+      {me?.person?.isDemo && (
+        <p className="rounded-lg border border-dashed px-3 py-2 text-center text-xs text-muted-foreground">
+          {appShell.demoRibbon}
+        </p>
+      )}
       <main className="flex-1 py-4">
         {hasAccess || openPage ? (
           <Outlet />

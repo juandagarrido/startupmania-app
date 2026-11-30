@@ -157,6 +157,12 @@ export const expoCloseQuery = queryOptions({
   },
 });
 
+/** Demo organizers only (the DB checks): wipe and re-seed the demo world. */
+export async function resetDemo() {
+  const { error } = await supabase.rpc("admin_reset_demo");
+  return problem(error);
+}
+
 export async function setExpoClose(at: string | null) {
   // The generated type says string; null clears the date (the function takes NULL).
   const { error } = await supabase.rpc("admin_set_expo_close", { p_at: at as string });

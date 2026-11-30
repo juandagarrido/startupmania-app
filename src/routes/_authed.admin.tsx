@@ -17,6 +17,8 @@ type Tab = (typeof TABS)[number];
 /**
  * Organizer tools (build step 7). The DB enforces admin-only on every action
  * (portal_private.assert_admin) and admin-only reads through RLS; this page just hides itself.
+ * A demo organizer only ever sees demo rows (RLS); the Bevy import and close date act on the real
+ * world, so they're hidden for them (and refused by the DB).
  */
 export const Route = createFileRoute("/_authed/admin")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } =>
@@ -30,13 +32,18 @@ function AdminPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
-      {isAdmin ? <AdminTabs /> : <p className="text-sm text-muted-foreground">{copy.noAccess}</p>}
+      {isAdmin ? (
+        <AdminTabs demo={Boolean(me?.person?.isDemo)} />
+      ) : (
+        <p className="text-sm text-muted-foreground">{copy.noAccess}</p>
+      )}
     </div>
   );
 }
 
-function AdminTabs() {
+function AdminTabs({ demo }: { demo: boolean }) {
   const { tab = "people" } = Route.useSearch();
+  const tabs = demo ? TABS.filter((t) => t !== "import") : TABS;
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: requests = [] } = useQuery(adminRequestsQuery);
   const waiting = requests.filter((r) => r.status === "pending").length;
@@ -44,7 +51,7 @@ function AdminTabs() {
   return (
     <Tabs value={tab} onValueChange={(t) => navigate({ search: { tab: t as Tab }, replace: true })}>
       <TabsList className="h-auto flex-wrap justify-start">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <TabsTrigger key={t} value={t} className="gap-1.5">
             {copy.tabs[t]}
             {t === "requests" && waiting > 0 && (
@@ -64,11 +71,13 @@ function AdminTabs() {
       <TabsContent value="requests" className="pt-4">
         <RequestsTab />
       </TabsContent>
-      <TabsContent value="import" className="pt-4">
-        <ImportTab />
-      </TabsContent>
+      {!demo && (
+        <TabsContent value="import" className="pt-4">
+          <ImportTab />
+        </TabsContent>
+      )}
       <TabsContent value="expo" className="pt-4">
-        <ExpoTab />
+        <ExpoTab demo={demo} />
       </TabsContent>
     </Tabs>
   );
