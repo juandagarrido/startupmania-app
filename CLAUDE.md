@@ -169,7 +169,9 @@ Admin (minimum slice of ADM-01…04)
 Sample data lives in prod, flagged `is_demo` on `people` and `organizations`; everything else
 belongs to its person's world. Rule, enforced in the DB: **you only see, match with, or act on
 your own world.** Real users/organizers never see demo rows (so admin counts stay clean); demo
-logins never see real people. Matching never crosses worlds; no email is queued for demo people;
+logins never see real people. Matching never crosses worlds; no email is queued for demo people,
+except an intro between two signed-in demo logins (end-to-end test; migration
+`20261130200000_demo_login_intro_emails`, recorded as `20261130162252`);
 demo organizers can't set the close date or run the Bevy import. Only
 `portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins:
 `juanda+demo@aldea.community` (founder + organizer) and `juanda+demo-provider@aldea.community`
