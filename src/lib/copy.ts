@@ -135,6 +135,18 @@ export const home = {
     pending === 0
       ? "See the providers you've been matched and introduced to."
       : `${pending} ${pending === 1 ? "match is" : "matches are"} waiting for your decision.`,
+
+  // DRAFT — providers: founders who approved an introduction (portal.my_introductions).
+  introsTitle: "Founders who want to meet you",
+  introsIntro:
+    "These founders matched with your listing and asked to be introduced. Reach out by email — " +
+    "following up is up to you.",
+  introsEmpty:
+    "No introductions yet. When a founder matched with your listing asks to meet you, they'll " +
+    "show up here with their contact details.",
+  introsMatchedOn: (labels: string) => `Matched on ${labels}`,
+  introsApproved: (date: string) => `Asked to meet ${date}`,
+  introsError: "Couldn't load your introductions. Try again in a moment.",
 };
 
 // DRAFT — category editing + matching opt-in (EXPO-04/07/08), on /home for applicants.

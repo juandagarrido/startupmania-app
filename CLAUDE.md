@@ -130,8 +130,11 @@ Admin (minimum slice of ADM-01…04)
    `portal_private`): introductions always (even after close or unpublish, flagged "no longer in
    the directory"); pending/declined only while the provider is listed and the Expo is open. After
    `expo_match_close_at`, founders can't approve/decline (SQLSTATE 55000; SQL editor still can).
-   Errors map to friendly copy (already approved / no longer listed / closed). Provider-side
-   "who approved me" view: not built (follow-up). Intro emails still off (step 5).
+   Errors map to friendly copy (already approved / no longer listed / closed). Intro emails still
+   off (step 5). Provider side (live Nov 30, migration `20261130100000_provider_introductions`, recorded as `20261130161123`):
+   "Founders who want to meet you" card on `/home` for providers, via `portal.my_introductions()`
+   (approved matches only: founder name, email, startup + description, categories; survives
+   unpublish/close).
 7. ~~Thin admin.~~ Live Nov 19 (PR #10); migration `20261119000000_thin_admin` applied to live
    Nov 19 (recorded as `20261119174348`). `/admin` tabs (organizers only; every write is a `portal.admin_*`
    wrapper around a security-definer in `portal_private` that checks admin, or no `auth.uid()` for
