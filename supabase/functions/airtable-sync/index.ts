@@ -168,6 +168,8 @@ async function sendOnboardingEmails() {
   return { pending: pending.length, sent, failed: failed.length };
 }
 
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 /** Log a run to portal_private.sync_runs (shown in /admin). Never fails the sync itself. */
 async function logRun(
   kind: "nightly" | "lookup",
@@ -214,7 +216,7 @@ async function sendSyncAlert(error: string) {
           from,
           to: r.email,
           subject: syncAlertEmail.subject,
-          text: syncAlertEmail.body(r.first_name, error.slice(0, 500), lastSuccess, APP_URL),
+          text: syncAlertEmail.body(r.first_name, error, lastSuccess, APP_URL),
         }),
       });
       if (!res.ok) console.error(`sync alert ${r.email}: ${res.status} ${await res.text()}`);
@@ -231,8 +233,8 @@ async function reconcile() {
     records = await fetchRecords();
     result = await syncRecords(records);
   } catch (e) {
-    await logRun("nightly", false, { error: String(e) });
-    await sendSyncAlert(String(e));
+    await logRun("nightly", false, { error: errorMessage(e) });
+    await sendSyncAlert(errorMessage(e));
     throw e;
   }
   const emails = await sendOnboardingEmails();
@@ -262,7 +264,7 @@ async function lookUp(email: string) {
     const records = await fetchRecords(`LOWER(TRIM({${EMAIL_FIELD_NAME}}))='${email}'`);
     ({ counts } = await syncRecords(records));
   } catch (e) {
-    await logRun("lookup", false, { error: String(e) });
+    await logRun("lookup", false, { error: errorMessage(e) });
     throw e;
   }
   return json({ mode: "lookup", synced: (counts.created ?? 0) + (counts.updated ?? 0) });
