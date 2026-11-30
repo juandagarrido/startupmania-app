@@ -76,6 +76,22 @@ export const onboardingEmail = {
     ].join("\n"),
 };
 
+// Emailed to organizers when the nightly Airtable sync fails (supabase/functions/airtable-sync).
+export const syncAlertEmail = {
+  subject: "Startup Mania portal: Airtable sync failed",
+  body: (firstName: string | null, error: string, lastSuccess: string | null, appUrl: string) =>
+    [
+      `Hi ${firstName ?? "there"},`,
+      "",
+      "Last night's Airtable sync failed, so new applicants aren't getting into the portal.",
+      "",
+      `Error: ${error}`,
+      `Last successful sync: ${lastSuccess ?? "none recorded"}`,
+      "",
+      `Status: ${appUrl}/admin`,
+    ].join("\n"),
+};
+
 export const notFound = {
   title: "404",
   body: "That page doesn't exist.",
@@ -280,6 +296,15 @@ export const admin = {
     manual: "Manual",
     stripe: "Stripe",
   },
+
+  // Airtable sync status (top of People)
+  syncOk: (date: string) => `Airtable sync: last ran ${date}.`,
+  syncNever: "Airtable sync: no runs recorded yet.",
+  syncFailing: (since: string | null) =>
+    `Airtable sync is failing${since ? ` (last success ${since})` : ""}. New applicants aren't coming in.`,
+  syncStale: (date: string) => `Airtable sync hasn't run since ${date}.`,
+  syncLookups: (n: number) =>
+    `${n} sign-in ${n === 1 ? "lookup" : "lookups"} failed in the last day.`,
 
   // People
   peopleIntro: "Everyone with a login or application. Roles decide what they can open.",
