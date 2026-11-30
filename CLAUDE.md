@@ -105,9 +105,9 @@ Admin (minimum slice of ADM-01…04)
    from `hello@mail.startupmania.org` (Resend domain verified Nov 11; free tier 100/day, auth limit
    30/hour). Sign-in creates a login for any email; Airtable/entitlements decide access.
    Who-is-who at sign-in (agreed Oct 29): only Airtable/Bevy say what someone *is*. Applicants
-   (now) and investors (v2 Airtable form) are looked up by email; attendees come from Bevy (API
-   or order-ID claim); providers self-select in onboarding but stay unpublished until paid/approved;
-   anyone else gets a plain account.
+   (now) and investors (v2 Airtable form) are looked up by email; attendees come from Bevy (daily
+   pull + masked-email match an organizer confirms, step 8); providers self-select in onboarding
+   but stay unpublished until paid/approved; anyone else gets a plain account.
 4. ~~Directory + category editing for applicants.~~ Live Nov 16. Include an opt-in switch for Expo matching
    (`people.expo_opt_in`, already self-editable) so people who didn't tick consent can join later.
    Built Nov 12, migration `20261112000000_expo_directory_categories` applied to live Nov 16:
@@ -125,7 +125,7 @@ Admin (minimum slice of ADM-01…04)
    are closed, so `published_at` and (once published) `level` are organizer-controlled. Publish:
    `/admin` (admins) or `select portal_private.set_provider_published('<id>', true)` in the SQL
    editor; sets `published_at` + grants `provider` (source `manual`, ref `provider:<id>`).
-   Payment-agnostic. Approval → `introductions` row (trigger; approvals are final, `decided_at`
+   Payment-agnostic ("Paid" = a confirmed Bevy listing ticket, step 8). Approval → `introductions` row (trigger; approvals are final, `decided_at`
    stamped) → `expo-intro-emails` emails the provider (Reply-To founder), via pg_cron every 5 min
    only while intros wait and `portal.settings.intro_emails_enabled` is on (**on**). 60/day cap.
    Secrets `RESEND_API_KEY` (own Resend key, separate from the Auth SMTP key) + `EMAIL_FROM` set.
@@ -151,24 +151,43 @@ Admin (minimum slice of ADM-01…04)
    People (search, role filter, roles + source, grant/revoke, connect/disconnect orgs; provider
    role only via publish; last organizer can't be revoked; revokes stick), Listings (step 5 publish
    + match counts + "live matching with no matches" filter), Requests ("I bought a ticket", see 8),
-   Bevy import (see 8), Expo (set/clear `expo_match_close_at`, provider suggestions list).
+   Bevy (ticket matches, see 8), Expo (set/clear `expo_match_close_at`, provider ticket link,
+   provider suggestions list).
    Guests and other roles without app features yet see a holding line on `/home`.
-8. ~~Bevy~~, without the API (live with step 7; decided Nov 19: no API key coming; the Bevy MCP masks attendee emails,
-   so it can't identify people). Built in step 7:
-   (a) **CSV import** in `/admin`: organizers export the attendee CSV from the Bevy dashboard
-   (assumed to include full emails — confirm on the first real export); columns and ticket → role
-   are guessed and editable; `portal_private.admin_import_bevy` creates missing people (matched by
-   email; linked at first sign-in) and grants `bevy` entitlements with `source_ref` = Bevy
-   attendee/order id (claim-once). Re-import is a no-op; revoked stays revoked.
-   Default ticket → role: attendee tickets/"Startup Pass" → attendee, Tournament Competitor Pass →
-   competing_founder, guest pass → guest, provider/expo/listing tickets → "Expo listing paid"
-   (no role: records `portal.provider_payments`, so `/admin` → Listings shows "Paid ✓" on the
-   listing with that email and lists paid emails with no listing yet; organizer still publishes).
-   Built Nov 27, live Nov 28 (PR #11; migrations `20261127000000_expo_match_pairs` and
-   `20261127000100_provider_payments`, recorded as `20261128232246` / `20261128232315`).
-   (b) **Access requests**: the no-access screen lets someone say which ticket they bought + order
-   email (`portal.access_requests`, one pending per person); an organizer checks Bevy and approves
-   (grants role, source `bevy`, ref `request:<id>`) or declines.
+8. ~~Bevy~~, without the API (decided Nov 19: no API key coming; only HQ issues them).
+   **Verified Nov 30: Bevy never gives a chapter attendee emails.** The dashboard CSV and the Bevy
+   connector both mask them (`a*****@cogo.now`): first letter, one `*` per hidden character, domain.
+   So the step-7 CSV import (created people from emails) was dropped in migration
+   `20261201000000_bevy_tickets` (built Nov 30, **not yet applied to live**). Instead:
+   (a) **Daily pull** by a scheduled Claude task: Bevy connector → `get_event_attendees` for
+   `portal.settings.bevy_event_ids` (`[31950]`, SM3 on the Chicago dashboard; search can't see it
+   while unpublished) → Supabase connector → `portal_private.bevy_pull_start` /
+   `ingest_bevy_tickets` / `bevy_pull_finish` (DB sessions only) → `portal.bevy_tickets` (one row
+   per Bevy attendee id). Prompt and setup: `supabase/bevy-pull.md`. The connector ignores
+   `ordering` (always by first name), so: same count → no fetch; changed count → full pull; full
+   pull weekly regardless (missing tickets marked gone). Runs logged in `portal_private.bevy_pulls`;
+   `/admin` → Bevy shows a red box when failing or >48h stale. No CSV upload: its columns are
+   unverified and it would be a second path to maintain.
+   (b) **Matching**: `portal.admin_bevy_matches()` pairs unclaimed tickets with logins whose email
+   (or pending request's order email) fits the mask, where the ticket gives something new: a role,
+   or "paid" on their Expo listing. Organizers confirm (`portal.admin_claim_bevy_ticket`), never
+   automatic (a gmail mask can be imitated): role tickets grant the role (source `bevy`, ref =
+   attendee id, claim-once), listing tickets record `portal.provider_payments` and set the level of
+   an unpublished listing, and a pending access request is approved. Shown in `/admin` → Bevy (all),
+   Requests (next to the request, plus find-ticket-by-name) and Listings ("likely paid").
+   Ticket → what it gives: `portal_private.bevy_ticket_kind` (attendee tickets / "Startup Pass" →
+   attendee, Tournament Competitor Pass → competing_founder, guest → guest, provider/expo/listing →
+   listing paid, "directory" without "match" = directory level; unknown types → organizer picks).
+   (c) **Access requests**: the no-access screen asks which ticket + the email used in Bevy (only if
+   different from the sign-in email); organizers approve with the matched ticket, or without one
+   (role, source `bevy`, ref `request:<id>`), or decline. No Bevy order IDs: the connector doesn't
+   expose them (only attendee ids), and buyers can't see attendee ids.
+   (d) **Provider payment**: unpublished listings on `/provider` show "Pay for your listing" with
+   `portal.settings.provider_ticket_url` (set in `/admin` → Expo; until then "we'll email you the
+   link") and the email to buy with, until a payment is matched. `/admin` → Listings copies the
+   emails of unpaid listings (reminders by hand for now).
+   Onboarding attendees: no app email is possible (no addresses); a Bevy newsletter to "People with
+   event ticket" for 31950 carries the app link (Bevy newsletters can't target a ticket type).
    Roles vs teams (agreed Nov 19): `guest` stays its own role (Day 2 only, fewer rights than
    attendee); the startup link is a `memberships` row added when the competing founder approves
    (PROF-08, later, with startup profiles), for any ticket type.
@@ -181,7 +200,7 @@ your own world.** Real users/organizers never see demo rows (so admin counts sta
 logins never see real people. Matching never crosses worlds; no email is queued for demo people,
 except an intro between two signed-in demo logins (end-to-end test; migration
 `20261130200000_demo_login_intro_emails`, recorded as `20261130162252`);
-demo organizers can't set the close date or run the Bevy import. Only
+demo organizers can't set the close date or touch Bevy tickets (real world only). Only
 `portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins:
 `juanda+demo@aldea.community` (founder + organizer) and `juanda+demo-provider@aldea.community`
 (provider), signing in with the emailed code. Reset: `select portal_private.reset_demo();` in the
@@ -205,8 +224,14 @@ Tests: `supabase/tests/demo_world.sql`.
   marketing site has no participant login, so separate auth costs little. Project
   `nypoyjirtyqrjfhdgbho` in the Startup Grind org `vjgqyrwhhxoxpariglif`. Reverses the Oct 19
   decision — tell Brittany/Raj.
-- **Provider payment.** Bevy ticket (20% fee, needs Bevy API key from Startup Grind HQ — Sid is
-  chasing) vs Stripe payment link vs manual invoice for the first providers.
+- **Provider payment.** Proposed (Nov 30, to confirm with the team): app-first, Bevy as checkout
+  only. Brittany's outreach links to `/provider`; the provider builds the listing, pays the listing
+  ticket in Bevy (directory $250; matching $1,200 early / $2,000 late) with the same email, and an
+  organizer confirms the matched payment and publishes (step 8d). Open: put provider tickets on a
+  separate hidden Bevy event (newsletter reaches only providers; add its id to `bevy_event_ids`);
+  whether the Nov 16 "Google Form for provider details" is still needed.
+- **Bevy ticket confirmation email** is a system email only HQ can edit, for every chapter. Ask HQ
+  to add the app link? Undecided.
 - **Provider listing discount** for existing ticket holders (committee).
 - **Domain — done Nov 10.** `app.startupmania.org` is live on Netlify project `startupmania-app`
   (also `startupmania-app.netlify.app`), now in Rob's team "Startup Mania" (`rmzweig`, Pro; Juanda

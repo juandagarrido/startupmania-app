@@ -218,7 +218,10 @@ begin
   exception when insufficient_privilege then null; end;
   begin perform portal.admin_set_expo_close(now()); assert false, 'demo closed the real Expo';
   exception when insufficient_privilege then null; end;
-  begin perform portal.admin_import_bevy('[]'); assert false, 'demo ran a Bevy import';
+  begin perform portal.admin_bevy_matches(); assert false, 'demo read Bevy matches';
+  exception when insufficient_privilege then null; end;
+  begin perform portal.admin_claim_bevy_ticket('1', public.t_person('demo-attendee-1@example.com'));
+    assert false, 'demo claimed a Bevy ticket';
   exception when insufficient_privilege then null; end;
 
   -- Inside the demo world the organizer works normally.

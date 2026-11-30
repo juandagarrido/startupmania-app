@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Clock } from "lucide-react";
+import { CheckCircle2, Clock, CreditCard, ExternalLink } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -19,7 +19,9 @@ import {
   type ProviderLevel,
   type ProviderProfile,
   looksLikeUrl,
+  myListingPaidQuery,
   myProviderQuery,
+  providerTicketUrlQuery,
   saveProvider,
 } from "@/lib/providers";
 import { cn } from "@/lib/utils";
@@ -58,6 +60,9 @@ function ProviderLoader({ me, personId }: { me: Me; personId: string }) {
       ) : (
         <>
           {provider && <Status publishedAt={provider.publishedAt} />}
+          {provider && !provider.publishedAt && (
+            <PayStep personId={personId} email={me.person?.email ?? me.email} />
+          )}
           <ProviderEditor me={me} personId={personId} provider={provider ?? null} />
         </>
       )}
@@ -78,6 +83,45 @@ function Status({ publishedAt }: { publishedAt: string | null }) {
         <p className="text-sm text-muted-foreground">
           {live ? copy.statusLiveBody : copy.statusPendingBody}
         </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Unpublished listing: pay in Bevy. Bevy doesn't tell us who paid (emails are masked), so an
+ * organizer matches the payment to this login's email; until then we show the pay link.
+ */
+function PayStep({ personId, email }: { personId: string; email: string }) {
+  const { data: paid, isPending } = useQuery(myListingPaidQuery(personId, email));
+  const { data: url } = useQuery(providerTicketUrlQuery);
+  if (isPending) return null;
+  if (paid) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <CheckCircle2 className="size-4 shrink-0 text-primary" />
+        {copy.paidNote}
+      </p>
+    );
+  }
+  return (
+    <div className="flex gap-3 rounded-xl border border-coral/40 bg-coral/5 p-4">
+      <CreditCard className="mt-0.5 size-5 shrink-0 text-coral-deep" />
+      <div className="min-w-0 space-y-2">
+        <p className="text-sm font-medium">{copy.payTitle}</p>
+        <p className="text-sm text-muted-foreground">{copy.payBody}</p>
+        <p className="break-all text-sm font-medium">{email}</p>
+        <p className="text-xs text-muted-foreground">{copy.payPrices}</p>
+        {url ? (
+          <Button asChild size="sm">
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              {copy.payCta}
+              <ExternalLink className="size-3.5" />
+            </a>
+          </Button>
+        ) : (
+          <p className="text-sm text-muted-foreground">{copy.payNoLink}</p>
+        )}
       </div>
     </div>
   );

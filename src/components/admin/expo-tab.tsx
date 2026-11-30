@@ -7,8 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { expoCloseQuery, resetDemo, setExpoClose, suggestionsQuery } from "@/lib/admin";
+import {
+  expoCloseQuery,
+  resetDemo,
+  setExpoClose,
+  setProviderTicketUrl,
+  suggestionsQuery,
+} from "@/lib/admin";
 import { admin as copy } from "@/lib/copy";
+import { providerTicketUrlQuery } from "@/lib/providers";
 
 /** ISO → value for <input type="datetime-local"> in the organizer's timezone. */
 function toLocalInput(iso: string | null) {
@@ -21,7 +28,14 @@ function toLocalInput(iso: string | null) {
 export function ExpoTab({ demo = false }: { demo?: boolean }) {
   return (
     <div className="space-y-8">
-      {demo ? <DemoReset /> : <CloseDate />}
+      {demo ? (
+        <DemoReset />
+      ) : (
+        <>
+          <CloseDate />
+          <TicketUrl />
+        </>
+      )}
       <Suggestions />
     </div>
   );
@@ -113,6 +127,45 @@ function CloseDate() {
         </div>
       </form>
     </section>
+  );
+}
+
+/** The Bevy page providers pay on (shown on /provider until their listing is paid). */
+function TicketUrl() {
+  const queryClient = useQueryClient();
+  const { data: url, isPending } = useQuery(providerTicketUrlQuery);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setValue(url ?? ""), [url]);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const problem = await setProviderTicketUrl(value).catch(() => "other" as const);
+    if (problem) toast.error(problem === "invalid" ? copy.ticketUrlInvalid : copy.error);
+    else toast.success(copy.saved);
+    await queryClient.invalidateQueries({ queryKey: providerTicketUrlQuery.queryKey });
+    setBusy(false);
+  }
+
+  if (isPending) return <Skeleton className="h-28 w-full rounded-xl" />;
+  return (
+    <form onSubmit={save} className="space-y-2 rounded-xl border bg-card p-4">
+      <Label htmlFor="ticket-url">{copy.ticketUrl}</Label>
+      <Input
+        id="ticket-url"
+        type="url"
+        inputMode="url"
+        placeholder="https://www.startupgrind.com/events/details/…"
+        maxLength={500}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <p className="text-xs text-muted-foreground">{copy.ticketUrlHint}</p>
+      <Button type="submit" disabled={busy || value.trim() === (url ?? "")}>
+        {copy.save}
+      </Button>
+    </form>
   );
 }
 

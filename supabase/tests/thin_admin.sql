@@ -1,5 +1,5 @@
 -- Tests for migration 20261119000000_thin_admin.sql: organizer-only role grants/revokes,
--- memberships, Expo close date, Bevy CSV import, access requests. Everything rolls back.
+-- memberships, Expo close date, access requests (the CSV import was dropped in 20261201000000). Everything rolls back.
 begin;
 
 insert into auth.users (id, email) values
@@ -34,7 +34,7 @@ begin
     $q$select portal.admin_revoke_entitlement((select id from portal.entitlements limit 1))$q$,
     $q$select portal.admin_set_membership(public.t_person('founder@example.com'), '00000000-0000-0000-0000-0000000a7201', true)$q$,
     $q$select portal.admin_set_expo_close(now())$q$,
-    $q$select portal.admin_import_bevy('[]')$q$,
+    $q$select portal.admin_claim_bevy_ticket('1', public.t_person('founder@example.com'))$q$,
     $q$select portal.admin_decide_access_request(gen_random_uuid(), true)$q$
   ] loop
     begin
@@ -125,58 +125,6 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- Bevy import
--- ---------------------------------------------------------------------------
-do $$
-declare res jsonb; rows jsonb := $j$[
-  {"email": "Attendee@Example.com", "first_name": "Ann", "last_name": "Tendee", "role": "attendee", "ref": "1001"},
-  {"email": "guest@example.com", "first_name": "Gus", "last_name": "Guest", "role": "guest", "ref": "1002"},
-  {"email": "founder@example.com", "first_name": "Frances", "last_name": "Founder", "role": "competing_founder", "ref": "1003"},
-  {"email": "not-an-email", "first_name": "X", "role": "attendee", "ref": "1004"},
-  {"email": "admin-wannabe@example.com", "role": "admin", "ref": "1005"},
-  {"email": "noref@example.com", "role": "attendee", "ref": ""}
-]$j$;
-begin
-  res := portal.admin_import_bevy(rows);
-  assert (res ->> 'people_created')::int = 2 and (res ->> 'granted')::int = 3
-     and (res ->> 'already')::int = 0 and jsonb_array_length(res -> 'skipped') = 3,
-     'first import: ' || res::text;
-  assert (select first_name = 'Ann' and last_name = 'Tendee' from portal.people where email = 'attendee@example.com'),
-         'new person created with names';
-  assert (select first_name = 'Fran' and last_name = 'Founder' from portal.people where email = 'founder@example.com'),
-         'existing person: only blank names filled';
-  assert (select count(*) from portal.entitlements where source = 'bevy') = 3, 'three bevy entitlements';
-  assert not exists (select 1 from portal.entitlements where role = 'admin' and source = 'bevy'),
-         'import never grants admin';
-
-  res := portal.admin_import_bevy(rows);
-  assert (res ->> 'people_created')::int = 0 and (res ->> 'granted')::int = 0 and (res ->> 'already')::int = 3,
-         're-import changes nothing: ' || res::text;
-
-  -- Claim-once: the same ticket id for a different email is skipped.
-  res := portal.admin_import_bevy('[{"email": "thief@example.com", "role": "attendee", "ref": "1001"}]');
-  assert (res -> 'skipped' -> 0 ->> 'reason') = 'claimed' and (res ->> 'people_created')::int = 0,
-         'claimed ticket stays with its owner: ' || res::text;
-
-  -- A revoked Bevy ticket stays revoked on re-import.
-  perform portal.admin_revoke_entitlement((select id from portal.entitlements where source = 'bevy' and source_ref = '1002'));
-  res := portal.admin_import_bevy(rows);
-  assert (select revoked_at is not null from portal.entitlements where source = 'bevy' and source_ref = '1002'),
-         'revoked stays revoked';
-  assert exists (select 1 from portal.audit_log where action = 'bevy.imported'), 'import audited';
-end $$;
-
--- An imported attendee signs in later: the login links to the imported person, roles included.
-reset role;
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000a7104', 'attendee@example.com');
-set local role authenticated;
-set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000a7104';
-do $$ begin
-  assert portal_private.has_role('attendee'), 'imported attendee has access on first sign-in';
-  assert portal.can_browse_directory(), 'and can browse the directory';
-end $$;
-
--- ---------------------------------------------------------------------------
 -- Access requests
 -- ---------------------------------------------------------------------------
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000a7103';
@@ -259,7 +207,7 @@ begin
   perform portal_private.admin_set_expo_close(null);  -- no auth.uid(): allowed
   foreach f in array array['portal.admin_grant_role(uuid,portal.role)', 'portal.admin_revoke_entitlement(uuid)',
     'portal.admin_set_membership(uuid,uuid,boolean)', 'portal.admin_set_expo_close(timestamptz)',
-    'portal.admin_import_bevy(jsonb)', 'portal.admin_decide_access_request(uuid,boolean,portal.role)'] loop
+    'portal.admin_claim_bevy_ticket(text,uuid,portal.role)', 'portal.admin_decide_access_request(uuid,boolean,portal.role)'] loop
     assert not has_function_privilege('anon', f, 'execute'), 'anon can run ' || f;
     assert (select not prosecdef from pg_proc where oid = f::regprocedure), f || ' must be security invoker';
   end loop;
