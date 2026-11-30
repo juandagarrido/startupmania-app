@@ -14,7 +14,7 @@ Limits: 25 per run, 60 per 24 hours (Resend free tier is 100/day and also carrie
 A failed send is retried up to 5 times, 10 minutes apart. Delivery log:
 `portal_private.intro_emails` (sent time, Resend id, attempts, last error).
 
-## Setup (not done yet — ask Juanda first)
+## Setup (done Nov 30: deployed, secrets set, Vault entry added, switched on)
 
 1. Function secrets (shared by all functions in the project): `RESEND_API_KEY`, `EMAIL_FROM`
    (e.g. `Startup Mania <hello@mail.startupmania.org>`). `SYNC_SECRET` already exists (airtable-sync).

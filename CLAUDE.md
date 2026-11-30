@@ -109,7 +109,7 @@ Admin (minimum slice of ADM-01…04)
    stops new ones and keeps pending. Only founders can add categories; anyone can remove their own.
 5. Provider signup/profile; publish flow; intro email on approval. Built Nov 16; migration
    `20261116180000_expo_providers` applied to live Nov 17 (recorded as `20261117040418`); function
-   `expo-intro-emails` **not deployed** yet). Providers pay through Bevy, which isn't connected:
+   `expo-intro-emails` deployed Nov 30, intro emails **on** since Nov 30). Providers pay through Bevy, which isn't connected:
    an organizer checks the payment in Bevy, then publishes. `/provider`: any signed-in person can submit a listing (plain accounts reach it from
    the no-access screen); it stays unpublished, with no role and no directory access, until an
    organizer publishes it. Providers write only through `portal.save_provider_profile` (creates
@@ -119,7 +119,8 @@ Admin (minimum slice of ADM-01…04)
    editor; sets `published_at` + grants `provider` (source `manual`, ref `provider:<id>`).
    Payment-agnostic. Approval → `introductions` row (trigger; approvals are final, `decided_at`
    stamped) → `expo-intro-emails` emails the provider (Reply-To founder), via pg_cron every 5 min
-   only while intros wait and `portal.settings.intro_emails_enabled` is on (**off**). 60/day cap.
+   only while intros wait and `portal.settings.intro_emails_enabled` is on (**on**). 60/day cap.
+   Secrets `RESEND_API_KEY` (own Resend key, separate from the Auth SMTP key) + `EMAIL_FROM` set.
    Setup: `supabase/functions/expo-intro-emails/README.md`.
 6. ~~Founder match inbox (approve/decline).~~ Live Nov 18 (PR #9); migration
    `20261118000000_expo_match_inbox` applied to live Nov 18 (recorded as `20261118042004`). `/matches` (nav link + card on
@@ -130,8 +131,8 @@ Admin (minimum slice of ADM-01…04)
    `portal_private`): introductions always (even after close or unpublish, flagged "no longer in
    the directory"); pending/declined only while the provider is listed and the Expo is open. After
    `expo_match_close_at`, founders can't approve/decline (SQLSTATE 55000; SQL editor still can).
-   Errors map to friendly copy (already approved / no longer listed / closed). Intro emails still
-   off (step 5). Provider side (live Nov 30, migration `20261130100000_provider_introductions`, recorded as `20261130161123`):
+   Errors map to friendly copy (already approved / no longer listed / closed). Intro emails on
+   since Nov 30 (step 5). Provider side (live Nov 30, migration `20261130100000_provider_introductions`, recorded as `20261130161123`):
    "Founders who want to meet you" card on `/home` for providers, via `portal.my_introductions()`
    (approved matches only: founder name, email, startup + description, categories; survives
    unpublish/close).
