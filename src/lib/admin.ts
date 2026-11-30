@@ -337,6 +337,52 @@ export const adminUnclaimedTicketsQuery = queryOptions({
   },
 });
 
+export type AutoClaim = {
+  attendeeId: string;
+  ticketTitle: string;
+  ticketName: string;
+  maskedEmail: string;
+  claimedAt: string;
+  person: { email: string; name: string };
+};
+
+/** Tickets confirmed by the clear-case rule (newest first), so organizers can undo a wrong one. */
+export const adminAutoClaimsQuery = queryOptions({
+  queryKey: ["admin_bevy_auto_claims"],
+  queryFn: async (): Promise<AutoClaim[]> => {
+    const { data, error } = await supabase
+      .from("bevy_tickets")
+      .select(
+        "attendee_id, ticket_title, first_name, last_name, masked_email, claimed_at, people!bevy_tickets_claimed_by_fkey(email, first_name, last_name)",
+      )
+      .eq("claimed_auto", true)
+      .order("claimed_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data.map((t) => ({
+      attendeeId: t.attendee_id,
+      ticketTitle: t.ticket_title ?? "",
+      ticketName: [t.first_name, t.last_name].filter(Boolean).join(" "),
+      maskedEmail: t.masked_email ?? "",
+      claimedAt: t.claimed_at ?? "",
+      person: {
+        email: t.people?.email ?? "",
+        name: [t.people?.first_name, t.people?.last_name].filter(Boolean).join(" "),
+      },
+    }));
+  },
+});
+
+/** Undo a confirmed ticket: its role or payment goes; it never confirms itself again. */
+export async function releaseBevyTicket(attendeeId: string) {
+  const { error } = await supabase.rpc("admin_release_bevy_ticket", { p_ticket: attendeeId });
+  if (error) {
+    console.error(error);
+    return "other" as const;
+  }
+  return null;
+}
+
 export type BevyStatus = {
   lastSuccessAt: string | null;
   lastRunAt: string | null;
@@ -390,6 +436,7 @@ export async function claimBevyTicket(
 /** Everything a confirmed ticket can change. */
 export const BEVY_QUERY_KEYS = [
   ["admin_bevy_matches"],
+  ["admin_bevy_auto_claims"],
   ["admin_bevy_tickets"],
   ["admin_bevy_status"],
   ["admin_requests"],

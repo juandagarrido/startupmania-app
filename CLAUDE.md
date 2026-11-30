@@ -170,11 +170,20 @@ Admin (minimum slice of ADM-01…04)
    unverified and it would be a second path to maintain.
    (b) **Matching**: `portal.admin_bevy_matches()` pairs unclaimed tickets with logins whose email
    (or pending request's order email) fits the mask, where the ticket gives something new: a role,
-   or "paid" on their Expo listing. Organizers confirm (`portal.admin_claim_bevy_ticket`), never
-   automatic (a gmail mask can be imitated): role tickets grant the role (source `bevy`, ref =
-   attendee id, claim-once), listing tickets record `portal.provider_payments` and set the level of
-   an unpublished listing, and a pending access request is approved. Shown in `/admin` → Bevy (all),
-   Requests (next to the request, plus find-ticket-by-name) and Listings ("likely paid").
+   or "paid" on their Expo listing. Confirming (`portal.admin_claim_bevy_ticket`): role tickets
+   grant the role (source `bevy`, ref = attendee id, claim-once), listing tickets record
+   `portal.provider_payments` and set the level of an unpublished listing, and a pending access
+   request is approved. Shown in `/admin` → Bevy (all), Requests (next to the request, plus
+   find-ticket-by-name) and Listings ("likely paid").
+   **Clear cases confirm themselves** (agreed Nov 30; `portal_private.bevy_auto_claim`), after every
+   pull and at sign-in (`portal.claim_my_bevy_ticket`, called by `useMe` when a login has no roles
+   and Airtable has nothing): mask fits the sign-in email, role ticket (never listing payments),
+   one candidate on both sides, and first+last name match OR the account has no name yet on a
+   non-webmail domain (`portal_private.is_webmail`); a nameless account takes the ticket's name.
+   Everything else waits for an organizer. `/admin` → Bevy lists auto-confirmed tickets with Undo
+   (`portal.admin_release_bevy_ticket`: deletes the role/payment, `released_at` so it never
+   auto-confirms again). Rationale: an organizer sees the same masked data; faking a match needs an
+   address with the same first letter, length and domain, and buys app access, not event entry.
    Ticket → what it gives: `portal_private.bevy_ticket_kind` (attendee tickets / "Startup Pass" →
    attendee, Tournament Competitor Pass → competing_founder, guest → guest, provider/expo/listing →
    listing paid, "directory" without "match" = directory level; unknown types → organizer picks).

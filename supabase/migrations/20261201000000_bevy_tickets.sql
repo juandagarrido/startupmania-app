@@ -21,7 +21,19 @@
 --    grants the role (source bevy, source_ref = Bevy attendee id, so claim-once holds); an Expo
 --    listing ticket records the payment (portal.provider_payments) and, while the listing is
 --    unpublished, sets its level from the ticket. A pending access request of that person is
---    approved with it. Never automatic: a gmail mask can be imitated, so a person decides.
+--    approved with it.
+-- 3b. Clear cases confirm themselves (portal_private.bevy_auto_claim), after every pull and at
+--    sign-in (portal.claim_my_bevy_ticket, so a ticket holder gets in right away): the mask fits
+--    the sign-in email (proven by the emailed code, or the Airtable application's email), the
+--    ticket gives a role, it's the only candidate on both sides (one login for the ticket, one
+--    ticket for the login), and either first and last name match, or the account has no name yet
+--    (a fresh login) and the domain isn't webmail (an address at that company is the proof). A
+--    nameless account gets the ticket's name. Everything else waits for an organizer: a
+--    different name, a nameless gmail-type login, a fit only through a request's order email,
+--    unknown ticket types, several candidates, and every Expo listing payment (organizers publish
+--    anyway). Faking one takes an address with the same first letter, length and domain plus the
+--    holder's name, and buys app access, not event entry. Organizers see what was confirmed automatically and can
+--    undo it (portal.admin_release_bevy_ticket); an undone ticket never confirms itself again.
 -- 4. Providers can see whether their own listing is paid (to show the pay link until it is), and
 --    organizers set the Bevy link for the listing ticket (portal.settings.provider_ticket_url).
 --
@@ -51,7 +63,9 @@ create table portal.bevy_tickets (
   gone_at       timestamptz,                -- missing from a full pull (refunded or removed)
   claimed_by    uuid references portal.people (id) on delete set null,
   claimed_at    timestamptz,
-  claimed_actor uuid references portal.people (id) on delete set null
+  claimed_actor uuid references portal.people (id) on delete set null,
+  claimed_auto  boolean not null default false,  -- confirmed by bevy_auto_claim, not an organizer
+  released_at   timestamptz                  -- an organizer undid a claim: never auto-confirm again
 );
 create index on portal.bevy_tickets (event_id);
 create index on portal.bevy_tickets (claimed_by);
@@ -107,6 +121,14 @@ language sql immutable set search_path = '' as $$
        select 1 from generate_series(1, length(btrim(p_mask))) i
        where substr(btrim(p_mask), i, 1) <> '*'
          and substr(lower(btrim(p_mask)), i, 1) <> substr(lower(btrim(p_email)), i, 1));
+$$;
+
+-- Public email providers: anyone can make an address there, so a mask fit alone proves little.
+create or replace function portal_private.is_webmail(p_domain text) returns boolean
+language sql immutable set search_path = '' as $$
+  select lower(btrim(p_domain)) ~ ('^(gmail|googlemail|yahoo|ymail|rocketmail|hotmail|outlook|live|msn|'
+    || 'icloud|me|mac|aol|proton|protonmail|pm|gmx|mail|zoho|hey|fastmail|yandex|qq|163|126|'
+    || 'comcast|att|sbcglobal|verizon)(\.[a-z]{2,3}){1,2}$');
 $$;
 
 -- Lowercase without common accents, for "same name" (González = Gonzalez).
@@ -195,6 +217,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_gone   int := 0;
   v_active int;
+  v_auto   int := 0;
 begin
   perform portal_private.assert_db_session('bevy_pull_finish');
   if p_error is null and p_full then
@@ -205,8 +228,10 @@ begin
   select count(*) into v_active from portal.bevy_tickets where event_id = p_event and gone_at is null;
   insert into portal_private.bevy_pulls (event_id, ok, full_pull, bevy_count, active, gone, error)
   values (p_event, p_error is null, coalesce(p_full, false), p_bevy_count, v_active, v_gone, left(p_error, 2000));
+  -- Even with nothing fetched: people who signed in since the last pull may now fit a ticket.
+  if p_error is null then v_auto := portal_private.bevy_auto_claim(); end if;
   return jsonb_build_object(
-    'active', v_active, 'gone', v_gone,
+    'active', v_active, 'gone', v_gone, 'auto_confirmed', v_auto,
     'count_mismatch', p_error is null and p_bevy_count is not null and p_bevy_count <> v_active,
     'matches_waiting', (select count(*) from portal_private.bevy_match_rows()));
 end $$;
@@ -284,12 +309,13 @@ revoke execute on function portal_private.bevy_match_rows() from public, anon, a
 -- ---------------------------------------------------------------------------
 -- p_role: override what the ticket gives (needed for unknown ticket types); 'provider' means
 -- "Expo listing paid". Returns what happened: 'role', 'payment', or 'already' (same person again).
-create or replace function portal_private.admin_claim_bevy_ticket(
-  p_ticket text, p_person uuid, p_role portal.role default null
+-- No permission check here: callers are admin_claim_bevy_ticket (organizers) and bevy_auto_claim.
+create or replace function portal_private.claim_bevy_ticket(
+  p_ticket text, p_person uuid, p_role portal.role, p_actor uuid, p_auto boolean
 ) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_actor  uuid := portal_private.current_person_id();
+  v_actor  uuid := p_actor;
   v_t      portal.bevy_tickets;
   v_kind   text;
   v_role   portal.role;
@@ -297,7 +323,6 @@ declare
   v_prov   portal.providers;
   v_result text;
 begin
-  perform portal_private.assert_admin('admin_claim_bevy_ticket');
   select * into v_t from portal.bevy_tickets where attendee_id = p_ticket for update;
   if v_t.attendee_id is null then
     raise exception 'admin_claim_bevy_ticket: no ticket %', p_ticket using errcode = 'P0002';
@@ -345,15 +370,100 @@ begin
   end if;
 
   update portal.bevy_tickets
-  set claimed_by = p_person, claimed_at = now(), claimed_actor = v_actor
+  set claimed_by = p_person, claimed_at = now(), claimed_actor = v_actor, claimed_auto = p_auto
   where attendee_id = p_ticket;
   insert into portal.audit_log (actor_id, person_id, action, detail)
-  values (v_actor, p_person, 'bevy.ticket_claimed', jsonb_build_object(
-    'attendee_id', v_t.attendee_id, 'ticket', v_t.ticket_title, 'gave', coalesce(v_role::text, v_kind)));
+  values (v_actor, p_person,
+          case when p_auto then 'bevy.ticket_auto_claimed' else 'bevy.ticket_claimed' end,
+          jsonb_build_object('attendee_id', v_t.attendee_id, 'ticket', v_t.ticket_title,
+                             'gave', coalesce(v_role::text, v_kind)));
   return v_result;
+end $$;
+revoke execute on function portal_private.claim_bevy_ticket(text, uuid, portal.role, uuid, boolean) from public, anon, authenticated;
+
+create or replace function portal_private.admin_claim_bevy_ticket(
+  p_ticket text, p_person uuid, p_role portal.role default null
+) returns text
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform portal_private.assert_admin('admin_claim_bevy_ticket');
+  return portal_private.claim_bevy_ticket(p_ticket, p_person, p_role,
+                                          portal_private.current_person_id(), false);
 end $$;
 revoke execute on function portal_private.admin_claim_bevy_ticket(text, uuid, portal.role) from public, anon;
 grant execute on function portal_private.admin_claim_bevy_ticket(text, uuid, portal.role) to authenticated;
+
+-- 3b. The clear cases (see the top of this file). p_person: only that person's (sign-in).
+-- Returns how many tickets it confirmed.
+create or replace function portal_private.bevy_auto_claim(p_person uuid default null) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  r record;
+  n int := 0;
+begin
+  for r in
+    with m as (select * from portal_private.bevy_match_rows())
+    select m.attendee_id, m.person_id
+    from m
+    join portal.bevy_tickets t on t.attendee_id = m.attendee_id and t.released_at is null
+    where m.via = 'email'
+      and (m.name_match
+           or (m.person_name = '' and not portal_private.is_webmail(split_part(m.person_email, '@', 2))))
+      and m.kind in ('attendee', 'competing_founder', 'guest', 'judge', 'investor')
+      and (p_person is null or m.person_id = p_person)
+      and (select count(distinct m2.person_id) from m m2 where m2.attendee_id = m.attendee_id) = 1
+      and (select count(distinct m3.attendee_id) from m m3 where m3.person_id = m.person_id) = 1
+  loop
+    perform portal_private.claim_bevy_ticket(r.attendee_id, r.person_id, null, null, true);
+    -- A fresh login has no name yet: take the ticket's (blanks only, like the Airtable sync).
+    update portal.people pe
+    set first_name = coalesce(pe.first_name, left(t.first_name, 80)),
+        last_name = coalesce(pe.last_name, left(t.last_name, 80))
+    from portal.bevy_tickets t
+    where pe.id = r.person_id and t.attendee_id = r.attendee_id
+      and (pe.first_name is null or pe.last_name is null);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function portal_private.bevy_auto_claim(uuid) from public, anon, authenticated;
+
+-- At sign-in, for a login with no roles yet: confirm their own ticket if it's a clear case.
+create or replace function portal_private.claim_my_bevy_ticket() returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := portal_private.current_person_id();
+begin
+  if v_me is null or portal_private.viewer_is_demo() then return 0; end if;
+  return portal_private.bevy_auto_claim(v_me);
+end $$;
+revoke execute on function portal_private.claim_my_bevy_ticket() from public, anon;
+grant execute on function portal_private.claim_my_bevy_ticket() to authenticated;
+
+-- Undo a claim (automatic or not): the role or payment it gave goes away and the ticket is offered
+-- to organizers again, but never confirms itself again.
+create or replace function portal_private.admin_release_bevy_ticket(p_ticket text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_t portal.bevy_tickets;
+begin
+  perform portal_private.assert_admin('admin_release_bevy_ticket');
+  select * into v_t from portal.bevy_tickets where attendee_id = p_ticket for update;
+  if v_t.attendee_id is null then
+    raise exception 'admin_release_bevy_ticket: no ticket %', p_ticket using errcode = 'P0002';
+  end if;
+  if v_t.claimed_by is null then return; end if;
+  -- Deleted, not revoked: the ticket's (source, ref) must be free for the right person.
+  delete from portal.entitlements where source = 'bevy' and source_ref = v_t.attendee_id;
+  delete from portal.provider_payments where source = 'bevy' and source_ref = v_t.attendee_id;
+  update portal.bevy_tickets
+  set claimed_by = null, claimed_at = null, claimed_actor = null, claimed_auto = false, released_at = now()
+  where attendee_id = p_ticket;
+  insert into portal.audit_log (actor_id, person_id, action, detail)
+  values (portal_private.current_person_id(), v_t.claimed_by, 'bevy.ticket_released',
+          jsonb_build_object('attendee_id', v_t.attendee_id, 'ticket', v_t.ticket_title,
+                             'was_auto', v_t.claimed_auto));
+end $$;
+revoke execute on function portal_private.admin_release_bevy_ticket(text) from public, anon;
+grant execute on function portal_private.admin_release_bevy_ticket(text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Organizer reads: matches + pull status
@@ -444,6 +554,15 @@ returns table (last_success_at timestamptz, last_run_at timestamptz, last_run_ok
 language sql stable security invoker set search_path = '' as $$
   select * from portal_private.admin_bevy_status();
 $$;
+create or replace function portal.admin_release_bevy_ticket(p_ticket text) returns void
+language sql security invoker set search_path = '' as $$
+  select portal_private.assert_not_demo('admin_release_bevy_ticket');
+  select portal_private.admin_release_bevy_ticket(p_ticket);
+$$;
+create or replace function portal.claim_my_bevy_ticket() returns int
+language sql security invoker set search_path = '' as $$
+  select portal_private.claim_my_bevy_ticket();
+$$;
 create or replace function portal.admin_set_provider_ticket_url(p_url text) returns void
 language sql security invoker set search_path = '' as $$
   select portal_private.assert_not_demo('admin_set_provider_ticket_url');
@@ -454,10 +573,14 @@ revoke execute on function portal.admin_claim_bevy_ticket(text, uuid, portal.rol
 revoke execute on function portal.admin_bevy_matches() from public, anon;
 revoke execute on function portal.admin_bevy_status() from public, anon;
 revoke execute on function portal.admin_set_provider_ticket_url(text) from public, anon;
+revoke execute on function portal.admin_release_bevy_ticket(text) from public, anon;
+revoke execute on function portal.claim_my_bevy_ticket() from public, anon;
 grant execute on function portal.admin_claim_bevy_ticket(text, uuid, portal.role) to authenticated;
 grant execute on function portal.admin_bevy_matches() to authenticated;
 grant execute on function portal.admin_bevy_status() to authenticated;
 grant execute on function portal.admin_set_provider_ticket_url(text) to authenticated;
+grant execute on function portal.admin_release_bevy_ticket(text) to authenticated;
+grant execute on function portal.claim_my_bevy_ticket() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- The email-based CSV import can't work with masked emails: gone.

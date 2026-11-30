@@ -64,6 +64,24 @@ async function lookUpApplication(): Promise<boolean> {
   return (data?.synced ?? 0) > 0;
 }
 
+/**
+ * A Bevy ticket already pulled into the app whose masked email clearly fits this login
+ * (portal.claim_my_bevy_ticket: same rule as the daily run). True if it gave a role.
+ */
+async function claimBevyTicket(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("claim_my_bevy_ticket");
+  if (error) {
+    console.warn("Bevy ticket check failed", error);
+    return false;
+  }
+  return (data ?? 0) > 0;
+}
+
+/** No roles yet: an application in Airtable, else a Bevy ticket. */
+async function findAccess(): Promise<boolean> {
+  return (await lookUpApplication()) || (await claimBevyTicket());
+}
+
 /** The signed-in person and their active roles; null when signed out. */
 export const meQueryOptions = queryOptions({
   queryKey: ["me"],
@@ -74,7 +92,7 @@ export const meQueryOptions = queryOptions({
     if (!user) return null;
 
     const me = await loadPerson(user.id, user.email ?? "");
-    if (me.person && me.roles.length === 0 && (await lookUpApplication())) {
+    if (me.person && me.roles.length === 0 && (await findAccess())) {
       return loadPerson(user.id, user.email ?? "");
     }
     return me;

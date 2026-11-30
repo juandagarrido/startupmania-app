@@ -107,6 +107,7 @@ export type Database = {
           attendee_id: string;
           claimed_actor: string | null;
           claimed_at: string | null;
+          claimed_auto: boolean;
           claimed_by: string | null;
           event_id: number;
           first_name: string | null;
@@ -116,6 +117,7 @@ export type Database = {
           last_seen_at: string;
           masked_email: string | null;
           registered_at: string | null;
+          released_at: string | null;
           ticket_title: string | null;
         };
         ComputedFields: never;
@@ -123,6 +125,7 @@ export type Database = {
           attendee_id: string;
           claimed_actor?: string | null;
           claimed_at?: string | null;
+          claimed_auto?: boolean;
           claimed_by?: string | null;
           event_id: number;
           first_name?: string | null;
@@ -132,12 +135,14 @@ export type Database = {
           last_seen_at?: string;
           masked_email?: string | null;
           registered_at?: string | null;
+          released_at?: string | null;
           ticket_title?: string | null;
         };
         Update: {
           attendee_id?: string;
           claimed_actor?: string | null;
           claimed_at?: string | null;
+          claimed_auto?: boolean;
           claimed_by?: string | null;
           event_id?: number;
           first_name?: string | null;
@@ -147,6 +152,7 @@ export type Database = {
           last_seen_at?: string;
           masked_email?: string | null;
           registered_at?: string | null;
+          released_at?: string | null;
           ticket_title?: string | null;
         };
         Relationships: [
@@ -774,6 +780,7 @@ export type Database = {
         Args: { p_person: string; p_role: Database["portal"]["Enums"]["role"] };
         Returns: string;
       };
+      admin_release_bevy_ticket: { Args: { p_ticket: string }; Returns: undefined };
       admin_reset_demo: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_revoke_entitlement: { Args: { p_entitlement: string }; Returns: undefined };
       admin_set_expo_close: { Args: { p_at: string }; Returns: undefined };
@@ -798,6 +805,7 @@ export type Database = {
         }[];
       };
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
+      claim_my_bevy_ticket: { Args: Record<PropertyKey, never>; Returns: number };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_introductions: {
         Args: Record<PropertyKey, never>;

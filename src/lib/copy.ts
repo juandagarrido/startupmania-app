@@ -414,7 +414,16 @@ export const admin = {
   // Bevy tickets (daily pull of the attendee list; emails come masked)
   bevyIntro:
     "Bevy hides buyers' emails (a*****@example.com), so we match each ticket to a login whose " +
-    "email fits: same first letter, length and domain. Check the name, then confirm.",
+    "email fits: same first letter, length and domain. Clear cases confirm themselves; the rest " +
+    "wait here. Check the name, then confirm.",
+  autoClaims: "Confirmed automatically",
+  autoClaimsIntro:
+    "Their sign-in email fit the ticket and the name matched (or a company email with no name " +
+    "yet). Undo removes the role; that ticket then waits here for you.",
+  noAutoClaims: "None yet.",
+  undo: "Undo",
+  confirmUndo: (name: string, ticket: string) =>
+    `Undo ${ticket} for ${name}? They lose what it gave them.`,
   bevyOk: (date: string, tickets: number, unclaimed: number) =>
     `Bevy: last pulled ${date}. ${tickets} tickets, ${unclaimed} not matched to anyone yet.`,
   bevyNever: "Bevy: no pulls yet.",
