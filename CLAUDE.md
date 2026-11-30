@@ -93,6 +93,14 @@ Admin (minimum slice of ADM-01…04)
    Onboarding email gated by `portal.settings.onboarding_emails_enabled` (**off**; needs function
    secrets `RESEND_API_KEY` + `EMAIL_FROM` before turning on). Setup:
    `supabase/functions/airtable-sync/README.md`.
+   **Outage found Nov 30:** the sync failed with Airtable 403 because `AIRTABLE_PAT` is Juanda's
+   personal token and Rob removed Juanda's collaborator access to the Applications base (a PAT
+   acts as its creator). Waiting on Rob to re-add read-only access, or to make the token himself
+   (owner's token can't be cut off this way). The next good run catches up on every missed
+   application. Sync health (migration `20261130300000_sync_health`): every nightly run and failed
+   sign-in lookup is logged in `portal_private.sync_runs`; `/admin` → People shows the last run, or
+   a red box when failing or stale (>26h); a failed nightly run emails every real organizer once a
+   day (`syncAlertEmail` in `copy.ts`).
    Sign-in email: 6-digit code only (`{{ .Token }}`, no link), sent by Supabase through Resend SMTP
    from `hello@mail.startupmania.org` (Resend domain verified Nov 11; free tier 100/day, auth limit
    30/hour). Sign-in creates a login for any email; Airtable/entitlements decide access.

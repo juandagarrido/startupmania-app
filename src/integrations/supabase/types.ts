@@ -689,6 +689,17 @@ export type Database = {
         Args: { p_provider: string; p_published: boolean };
         Returns: string;
       };
+      admin_sync_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          failed_lookups_24h: number;
+          failures_since_success: number;
+          last_error: string;
+          last_run_at: string;
+          last_run_ok: boolean;
+          last_success_at: string;
+        }[];
+      };
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_introductions: {

@@ -7,6 +7,8 @@
 //
 //   pg_cron, nightly (x-sync-secret: SYNC_SECRET): every application, then any pending onboarding
 //   emails through Resend (if organizers switched them on and RESEND_API_KEY / EMAIL_FROM are set).
+//   Every nightly run is logged to portal_private.sync_runs (status in /admin); a failed one also
+//   emails the real organizers (once a day). Failed sign-in lookups are logged too.
 //
 // Deployed with verify_jwt off (pg_cron has no JWT); user tokens are checked against Supabase
 // Auth here. Mapping is all in SQL: each record goes to portal_private.sync_applicant() as-is,
@@ -19,7 +21,7 @@
 // Later (v2): the investor form's table gets looked up the same way.
 
 import postgres from "npm:postgres@3.4.5";
-import { onboardingEmail } from "../../../src/lib/copy.ts";
+import { onboardingEmail, syncAlertEmail } from "../../../src/lib/copy.ts";
 
 const BASE_ID = Deno.env.get("AIRTABLE_BASE_ID") ?? "appYLepmTBjd39JSF";
 const TABLE_ID = Deno.env.get("AIRTABLE_APPLICATIONS_TABLE_ID") ?? "tblkU3R3Cihaq2y9H";
@@ -166,11 +168,85 @@ async function sendOnboardingEmails() {
   return { pending: pending.length, sent, failed: failed.length };
 }
 
+/** Log a run to portal_private.sync_runs (shown in /admin). Never fails the sync itself. */
+async function logRun(
+  kind: "nightly" | "lookup",
+  ok: boolean,
+  extra: { records?: number; summary?: unknown; error?: string },
+) {
+  try {
+    await sql`insert into portal_private.sync_runs (kind, ok, records, summary, error)
+              values (${kind}, ${ok}, ${extra.records ?? null},
+                      ${JSON.stringify(extra.summary ?? {})}::text::jsonb,
+                      ${extra.error ? extra.error.slice(0, 2000) : null})`;
+  } catch (e) {
+    console.error("logRun:", e);
+  }
+}
+
+/** Email every real organizer that the nightly sync failed. At most once a day per organizer. */
+async function sendSyncAlert(error: string) {
+  const apiKey = Deno.env.get("RESEND_API_KEY");
+  const from = Deno.env.get("EMAIL_FROM");
+  if (!apiKey || !from) return;
+  try {
+    const [{ last }] = await sql<{ last: Date | null }[]>`
+      select max(created_at) as last from portal_private.sync_runs where kind = 'nightly' and ok`;
+    const lastSuccess = last
+      ? last.toLocaleString("en-US", {
+          timeZone: "America/Chicago",
+          dateStyle: "medium",
+          timeStyle: "short",
+        }) + " (Chicago)"
+      : null;
+    const day = new Date().toISOString().slice(0, 10);
+    const recipients = await sql<{ email: string; first_name: string | null }[]>`
+      select * from portal_private.sync_alert_recipients()`;
+    for (const r of recipients) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "content-type": "application/json",
+          "Idempotency-Key": `sync-alert-${day}-${r.email}`,
+        },
+        body: JSON.stringify({
+          from,
+          to: r.email,
+          subject: syncAlertEmail.subject,
+          text: syncAlertEmail.body(r.first_name, error.slice(0, 500), lastSuccess, APP_URL),
+        }),
+      });
+      if (!res.ok) console.error(`sync alert ${r.email}: ${res.status} ${await res.text()}`);
+    }
+  } catch (e) {
+    console.error("sendSyncAlert:", e);
+  }
+}
+
 async function reconcile() {
-  const records = await fetchRecords();
-  const { counts, problems } = await syncRecords(records);
+  let records: AirtableRecord[];
+  let result: Awaited<ReturnType<typeof syncRecords>>;
+  try {
+    records = await fetchRecords();
+    result = await syncRecords(records);
+  } catch (e) {
+    await logRun("nightly", false, { error: String(e) });
+    await sendSyncAlert(String(e));
+    throw e;
+  }
   const emails = await sendOnboardingEmails();
-  return json({ mode: "reconcile", records: records.length, counts, problems, emails });
+  await logRun("nightly", true, {
+    records: records.length,
+    summary: { counts: result.counts, problems: result.problems.length, emails },
+  });
+  return json({
+    mode: "reconcile",
+    records: records.length,
+    counts: result.counts,
+    problems: result.problems,
+    emails,
+  });
 }
 
 async function lookUp(email: string) {
@@ -181,8 +257,14 @@ async function lookUp(email: string) {
     select portal_private.claim_airtable_lookup(${email}) as go`;
   if (!go) return json({ mode: "lookup", synced: 0, skipped: true });
 
-  const records = await fetchRecords(`LOWER(TRIM({${EMAIL_FIELD_NAME}}))='${email}'`);
-  const { counts } = await syncRecords(records);
+  let counts: Record<string, number>;
+  try {
+    const records = await fetchRecords(`LOWER(TRIM({${EMAIL_FIELD_NAME}}))='${email}'`);
+    ({ counts } = await syncRecords(records));
+  } catch (e) {
+    await logRun("lookup", false, { error: String(e) });
+    throw e;
+  }
   return json({ mode: "lookup", synced: (counts.created ?? 0) + (counts.updated ?? 0) });
 }
 

@@ -290,3 +290,33 @@ export async function importBevy(rows: ImportRow[]): Promise<ImportResult> {
   }
   return total;
 }
+
+// ---------------------------------------------------------------------------
+// Airtable sync status (real organizers only; portal.admin_sync_status)
+// ---------------------------------------------------------------------------
+export type SyncStatus = {
+  lastSuccessAt: string | null;
+  lastRunAt: string | null;
+  lastRunOk: boolean | null;
+  lastError: string | null;
+  failuresSinceSuccess: number;
+  failedLookups24h: number;
+};
+
+export const syncStatusQuery = queryOptions({
+  queryKey: ["admin_sync_status"],
+  queryFn: async (): Promise<SyncStatus> => {
+    const { data, error } = await supabase.rpc("admin_sync_status");
+    if (error) throw error;
+    const r = data[0];
+    // The generator types nullable columns as non-null; treat them as possibly null.
+    return {
+      lastSuccessAt: r?.last_success_at ?? null,
+      lastRunAt: r?.last_run_at ?? null,
+      lastRunOk: r?.last_run_ok ?? null,
+      lastError: r?.last_error ?? null,
+      failuresSinceSuccess: r?.failures_since_success ?? 0,
+      failedLookups24h: r?.failed_lookups_24h ?? 0,
+    };
+  },
+});
