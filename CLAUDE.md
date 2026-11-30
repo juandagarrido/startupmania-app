@@ -131,7 +131,7 @@ Admin (minimum slice of ADM-01…04)
    the directory"); pending/declined only while the provider is listed and the Expo is open. After
    `expo_match_close_at`, founders can't approve/decline (SQLSTATE 55000; SQL editor still can).
    Errors map to friendly copy (already approved / no longer listed / closed). Intro emails still
-   off (step 5). Provider side (built Nov 30, migration `20261130100000_provider_introductions`):
+   off (step 5). Provider side (live Nov 30, migration `20261130100000_provider_introductions`, recorded as `20261130161123`):
    "Founders who want to meet you" card on `/home` for providers, via `portal.my_introductions()`
    (approved matches only: founder name, email, startup + description, categories; survives
    unpublish/close).
