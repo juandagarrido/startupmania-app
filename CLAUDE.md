@@ -161,7 +161,7 @@ Admin (minimum slice of ADM-01…04)
    attendee); the startup link is a `memberships` row added when the competing founder approves
    (PROF-08, later, with startup profiles), for any ticket type.
 
-## Demo world (built Nov 30, migration `20261130000000_demo_world.sql`, not yet applied to live)
+## Demo world (built Nov 30, migration `20261130000000_demo_world.sql` applied to live Nov 30, recorded as `20261130154435`; seeded)
 
 Sample data lives in prod, flagged `is_demo` on `people` and `organizations`; everything else
 belongs to its person's world. Rule, enforced in the DB: **you only see, match with, or act on
