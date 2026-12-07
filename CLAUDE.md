@@ -241,7 +241,7 @@ Tests: `supabase/tests/demo_world.sql`.
   (service-role key, exposed schemas, shared auth settings, no staging) would bite later. The
   marketing site has no participant login, so separate auth costs little. Project
   `nypoyjirtyqrjfhdgbho` in the Startup Grind org `vjgqyrwhhxoxpariglif`. Reverses the Oct 19
-  decision — tell Brittany/Raj.
+  decision (Brittany and Raj know).
 - **Provider payment.** Proposed (Nov 30, to confirm with the team): app-first, Bevy as checkout
   only. Brittany's outreach links to `/provider`; the provider builds the listing, pays the listing
   ticket in Bevy (directory $250; matching $1,200 early / $2,000 late) with the same email; the
