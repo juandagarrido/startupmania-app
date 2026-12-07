@@ -12,15 +12,17 @@ import { REQUEST_TICKETS, myRequestQuery, requestAccess } from "@/lib/access";
 import { noAccess as copy } from "@/lib/copy";
 
 /**
- * "I bought a ticket" (Bevy isn't connected): the person says which ticket and the order email;
- * an organizer checks Bevy and approves in /admin. One request waits at a time.
+ * "I bought a ticket": the person says which ticket (and the email they used in Bevy, if it's not
+ * their sign-in email); an organizer matches it to a Bevy ticket in /admin. Bevy masks emails, so
+ * the match fits the mask (first letter, length, domain) and an organizer confirms it.
+ * One request waits at a time.
  */
-export function RequestAccess({ personId, email }: { personId: string; email: string }) {
+export function RequestAccess({ personId }: { personId: string }) {
   const queryClient = useQueryClient();
   const { data: latest, isPending } = useQuery(myRequestQuery(personId));
   const [open, setOpen] = useState(false);
   const [ticket, setTicket] = useState<Role>("attendee");
-  const [orderEmail, setOrderEmail] = useState(email);
+  const [orderEmail, setOrderEmail] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -48,6 +50,7 @@ export function RequestAccess({ personId, email }: { personId: string; email: st
       {!open ? (
         <div className="space-y-2 text-center">
           <p className="text-sm text-muted-foreground">{copy.requestPrompt}</p>
+          <p className="text-xs text-muted-foreground">{copy.requestHint}</p>
           <Button variant="outline" onClick={() => setOpen(true)}>
             {copy.requestCta}
           </Button>

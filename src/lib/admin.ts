@@ -3,7 +3,6 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Role } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import type { ImportRow } from "@/lib/csv";
 
 type Source = Database["portal"]["Enums"]["entitlement_source"];
 type OrgKind = Database["portal"]["Enums"]["org_kind"];
@@ -256,39 +255,231 @@ export async function decideRequest(requestId: string, approve: boolean, role: R
 }
 
 // ---------------------------------------------------------------------------
-// Bevy import
+// Bevy tickets (real organizers only). Bevy masks emails, so a scheduled task pulls the attendee
+// list and the DB pairs each unclaimed ticket with logins whose email fits the mask.
 // ---------------------------------------------------------------------------
-export type ImportResult = {
-  granted: number;
-  already: number;
-  people: number;
-  /** Expo listing tickets newly recorded as paid. */
-  listingsPaid: number;
-  skipped: { row: ImportRow; reason: string }[];
+/** A ticket role, "listing:directory" / "listing:matching" (Expo listing paid), or null (unknown type). */
+export type BevyKind = Role | "listing:directory" | "listing:matching" | null;
+
+export type BevyMatch = {
+  attendeeId: string;
+  ticketTitle: string;
+  kind: BevyKind;
+  /** Name on the ticket, as Bevy has it. */
+  ticketName: string;
+  maskedEmail: string;
+  registeredAt: string | null;
+  personId: string;
+  personEmail: string;
+  personName: string;
+  /** Same first and last name as the account (accents and case ignored). */
+  nameMatch: boolean;
+  /**
+   * Which email fits the mask: their sign-in email, the order email on their request, or the
+   * email their listing says they paid with.
+   */
+  via: "email" | "order_email" | "payment_email";
+  requestId: string | null;
+  providerId: string | null;
 };
 
-/** Sends rows in chunks (the DB takes at most 1000 per call) and adds up the results. */
-export async function importBevy(rows: ImportRow[]): Promise<ImportResult> {
-  const total: ImportResult = { granted: 0, already: 0, people: 0, listingsPaid: 0, skipped: [] };
-  for (let i = 0; i < rows.length; i += 500) {
-    const { data, error } = await supabase.rpc("admin_import_bevy", {
-      p_rows: rows.slice(i, i + 500),
-    });
+export const isListingKind = (k: BevyKind) => typeof k === "string" && k.startsWith("listing:");
+
+export const adminBevyMatchesQuery = queryOptions({
+  queryKey: ["admin_bevy_matches"],
+  queryFn: async (): Promise<BevyMatch[]> => {
+    const { data, error } = await supabase.rpc("admin_bevy_matches");
     if (error) throw error;
-    const r = data as {
-      granted: number;
-      already: number;
-      people_created: number;
-      listings_paid: number;
-      skipped: { row: ImportRow; reason: string }[];
-    };
-    total.granted += r.granted;
-    total.already += r.already;
-    total.people += r.people_created;
-    total.listingsPaid += r.listings_paid;
-    total.skipped.push(...r.skipped);
+    // The generator types nullable columns as non-null; treat them as possibly null.
+    return data.map((m) => ({
+      attendeeId: m.attendee_id,
+      ticketTitle: m.ticket_title,
+      kind: (m.kind ?? null) as BevyKind,
+      ticketName: m.ticket_name ?? "",
+      maskedEmail: m.masked_email,
+      registeredAt: m.registered_at ?? null,
+      personId: m.person_id,
+      personEmail: m.person_email,
+      personName: m.person_name ?? "",
+      nameMatch: m.name_match,
+      via: m.via as BevyMatch["via"],
+      requestId: m.request_id ?? null,
+      providerId: m.provider_id ?? null,
+    }));
+  },
+});
+
+export type UnmatchedListingTicket = {
+  attendeeId: string;
+  ticketName: string;
+  maskedEmail: string;
+  ticketTitle: string;
+  kind: BevyKind;
+  registeredAt: string | null;
+};
+
+/** Listing tickets paid in Bevy that no listing's email fits yet (paid before signing up, or another email). */
+export const adminUnmatchedListingsQuery = queryOptions({
+  queryKey: ["admin_bevy_unmatched_listings"],
+  queryFn: async (): Promise<UnmatchedListingTicket[]> => {
+    const { data, error } = await supabase.rpc("admin_bevy_unmatched_listings");
+    if (error) throw error;
+    return data.map((t) => ({
+      attendeeId: t.attendee_id,
+      ticketName: t.ticket_name ?? "",
+      maskedEmail: t.masked_email ?? "",
+      ticketTitle: t.ticket_title ?? "",
+      kind: (t.kind ?? null) as BevyKind,
+      registeredAt: t.registered_at ?? null,
+    }));
+  },
+});
+
+export type BevyTicket = {
+  attendeeId: string;
+  name: string;
+  maskedEmail: string;
+  ticketTitle: string;
+  registeredAt: string | null;
+};
+
+/** Unclaimed tickets, for finding someone's ticket by name when their email doesn't fit. */
+export const adminUnclaimedTicketsQuery = queryOptions({
+  queryKey: ["admin_bevy_tickets"],
+  queryFn: async (): Promise<BevyTicket[]> => {
+    const { data, error } = await supabase
+      .from("bevy_tickets")
+      .select("attendee_id, first_name, last_name, masked_email, ticket_title, registered_at")
+      .is("claimed_by", null)
+      .is("gone_at", null)
+      .not("ticket_title", "is", null)
+      .order("last_name")
+      .limit(2000);
+    if (error) throw error;
+    return data.map((t) => ({
+      attendeeId: t.attendee_id,
+      name: [t.first_name, t.last_name].filter(Boolean).join(" "),
+      maskedEmail: t.masked_email ?? "",
+      ticketTitle: t.ticket_title ?? "",
+      registeredAt: t.registered_at,
+    }));
+  },
+});
+
+export type AutoClaim = {
+  attendeeId: string;
+  ticketTitle: string;
+  ticketName: string;
+  maskedEmail: string;
+  claimedAt: string;
+  person: { email: string; name: string };
+};
+
+/** Tickets confirmed by the clear-case rule (newest first), so organizers can undo a wrong one. */
+export const adminAutoClaimsQuery = queryOptions({
+  queryKey: ["admin_bevy_auto_claims"],
+  queryFn: async (): Promise<AutoClaim[]> => {
+    const { data, error } = await supabase
+      .from("bevy_tickets")
+      .select(
+        "attendee_id, ticket_title, first_name, last_name, masked_email, claimed_at, people!bevy_tickets_claimed_by_fkey(email, first_name, last_name)",
+      )
+      .eq("claimed_auto", true)
+      .order("claimed_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data.map((t) => ({
+      attendeeId: t.attendee_id,
+      ticketTitle: t.ticket_title ?? "",
+      ticketName: [t.first_name, t.last_name].filter(Boolean).join(" "),
+      maskedEmail: t.masked_email ?? "",
+      claimedAt: t.claimed_at ?? "",
+      person: {
+        email: t.people?.email ?? "",
+        name: [t.people?.first_name, t.people?.last_name].filter(Boolean).join(" "),
+      },
+    }));
+  },
+});
+
+/** Undo a confirmed ticket: its role or payment goes; it never confirms itself again. */
+export async function releaseBevyTicket(attendeeId: string) {
+  const { error } = await supabase.rpc("admin_release_bevy_ticket", { p_ticket: attendeeId });
+  if (error) {
+    console.error(error);
+    return "other" as const;
   }
-  return total;
+  return null;
+}
+
+export type BevyStatus = {
+  lastSuccessAt: string | null;
+  lastRunAt: string | null;
+  lastRunOk: boolean | null;
+  lastError: string | null;
+  tickets: number;
+  unclaimed: number;
+};
+
+export const bevyStatusQuery = queryOptions({
+  queryKey: ["admin_bevy_status"],
+  queryFn: async (): Promise<BevyStatus> => {
+    const { data, error } = await supabase.rpc("admin_bevy_status");
+    if (error) throw error;
+    const r = data[0];
+    return {
+      lastSuccessAt: r?.last_success_at ?? null,
+      lastRunAt: r?.last_run_at ?? null,
+      lastRunOk: r?.last_run_ok ?? null,
+      lastError: r?.last_error ?? null,
+      tickets: r?.tickets ?? 0,
+      unclaimed: r?.unclaimed ?? 0,
+    };
+  },
+});
+
+export type ClaimProblem = "claimed" | "noListing" | "pickRole" | "other";
+
+/**
+ * Confirm a Bevy ticket for a person: grants the ticket's role (or `role`), or marks their Expo
+ * listing paid (role "provider"). Approves their pending access request, if any.
+ */
+export async function claimBevyTicket(
+  attendeeId: string,
+  personId: string,
+  role?: Role,
+): Promise<ClaimProblem | null> {
+  const { error } = await supabase.rpc("admin_claim_bevy_ticket", {
+    p_ticket: attendeeId,
+    p_person: personId,
+    ...(role ? { p_role: role } : {}),
+  });
+  if (!error) return null;
+  console.error(error);
+  if (error.message.includes("already claimed")) return "claimed";
+  if (error.message.includes("no Expo listing")) return "noListing";
+  if (error.message.includes("pick a role")) return "pickRole";
+  return "other";
+}
+
+/** Everything a confirmed ticket can change. */
+export const BEVY_QUERY_KEYS = [
+  ["admin_bevy_matches"],
+  ["admin_bevy_unmatched_listings"],
+  ["admin_bevy_auto_claims"],
+  ["admin_bevy_tickets"],
+  ["admin_bevy_status"],
+  ["admin_requests"],
+  ["admin_people"],
+  ["admin_providers"],
+  ["admin_provider_payments"],
+];
+
+export async function setProviderTicketUrl(url: string) {
+  const { error } = await supabase.rpc("admin_set_provider_ticket_url", { p_url: url });
+  if (!error) return null;
+  console.error(error);
+  return error.message.includes("https://") ? ("invalid" as const) : ("other" as const);
 }
 
 // ---------------------------------------------------------------------------

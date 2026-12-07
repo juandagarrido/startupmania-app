@@ -38,8 +38,11 @@ export const noAccess = {
   // DRAFT — the way in for service providers (they self-select; listing waits for organizer review).
   providerPrompt: "Offering services to startups?",
   providerCta: "List your business",
-  // DRAFT — "I bought a ticket" request (Bevy isn't connected; an organizer checks the order).
+  // DRAFT — "I bought a ticket" request. Bevy hides buyers' emails from us, so organizers match
+  // tickets to logins by hand (helped by a daily pull of the attendee list).
   requestPrompt: "Bought a Startup Mania ticket in Bevy?",
+  requestHint:
+    "Sign in with the email you bought it with and tell us which ticket. We'll check it in Bevy.",
   requestCta: "Tell us which ticket",
   requestTitle: "Which ticket did you buy?",
   requestTickets: {
@@ -47,13 +50,14 @@ export const noAccess = {
     competing_founder: "Tournament competitor pass",
     guest: "Guest pass (team member, competition day)",
   } as Record<string, string>,
-  requestOrderEmail: "Email on the Bevy order",
-  requestOrderEmailHint: "If different from your sign-in email.",
+  requestOrderEmail: "Email you used in Bevy",
+  requestOrderEmailHint: "Only if it's different from your sign-in email.",
   requestNote: "Anything else? (optional)",
   requestSubmit: "Send to organizers",
   requestCancel: "Cancel",
-  requestPending: "Thanks. We'll check your order and give you access.",
-  requestDeclined: "We couldn't find that order. Check the order email and try again.",
+  requestPending:
+    "Thanks. We'll check your ticket in Bevy and give you access, usually within a day.",
+  requestDeclined: "We couldn't find that ticket. Check the email you used in Bevy and try again.",
   requestDuplicate: "You already have a request waiting.",
   requestError: "Couldn't send that. Try again.",
 };
@@ -239,6 +243,25 @@ export const providerForm = {
   intro: "Tell founders what you offer. We review every listing before it goes live.",
   statusPending: "Waiting for review",
   statusPendingBody: "We'll let you know when it's live. You can keep editing.",
+  // DRAFT — unpaid listing: pay in Bevy. Bevy masks emails, so the app matches the payment to
+  // this email (within a day); a different email waits for an organizer to confirm.
+  payTitle: "Pay for your listing",
+  payBody:
+    "Buy the listing ticket in Bevy with this email address. Within a day the payment shows " +
+    "up here, and we review your listing.",
+  payPrices: "Directory listing $250 · Directory + matching $1,200 (early) / $2,000",
+  payCta: "Pay in Bevy",
+  payNoLink: "We'll email you the payment link.",
+  payOtherEmail: "Paid with a different email?",
+  payOtherEmailHint: "Tell us the email you used in Bevy and we'll match the payment by hand.",
+  payOtherEmailLabel: "Email you paid with",
+  payOtherEmailSaved: (email: string) => `We'll also look for a payment from ${email}.`,
+  payOtherEmailSave: "Save",
+  payOtherEmailChange: "Change",
+  payOtherEmailRemove: "Remove",
+  payOtherEmailInvalid: "Enter an email address.",
+  payOtherEmailError: "Couldn't save that email. Try again.",
+  paidNote: "Payment received.",
   statusLive: "Live in the directory",
   statusLiveBody: "Founders can see it. Changes show up right away.",
   firstName: "First name",
@@ -290,7 +313,7 @@ export const admin = {
     people: "People",
     listings: "Listings",
     requests: "Requests",
-    import: "Bevy import",
+    bevy: "Bevy",
     expo: "Expo",
   },
 
@@ -356,13 +379,20 @@ export const admin = {
   },
 
   // Listings (was the whole page in step 5)
-  listingsIntro: 'Publish once it looks right and is paid. "Paid" comes from the Bevy import.',
+  listingsIntro:
+    'Publish once it looks right and is paid. "Paid" comes from a confirmed Bevy ticket.',
   paid: "Paid",
   notPaid: "No payment found",
   paidTicket: (ticket: string) => `Paid: ${ticket}`,
-  paidNoListing: "Paid, no listing yet",
+  paidNoListing: "Paid in Bevy, no listing yet",
   paidNoListingIntro:
-    "Paid in Bevy, no listing (or a different email). Send them app.startupmania.org/provider.",
+    "Listing tickets no listing's email fits. Send them app.startupmania.org/provider; if " +
+    "they paid with another email, they can add it there.",
+  bevyLikelyPaid: (ticket: string, name: string) =>
+    `Bevy ticket likely theirs: ${ticket} (${name})`,
+  confirmPayment: "Confirm payment",
+  copyUnpaid: (n: number) => `Copy emails of unpaid listings (${n})`,
+  copiedUnpaid: (n: number) => `Copied ${n} ${n === 1 ? "email" : "emails"}.`,
   pending: "Waiting for review",
   live: "Live",
   publish: "Publish",
@@ -374,63 +404,72 @@ export const admin = {
   noZeroMatches: "Every live matching listing has at least one match.",
 
   // Requests ("I bought a ticket")
-  requestsIntro: "Check the order in Bevy, then approve or decline.",
+  requestsIntro:
+    "Approve with their Bevy ticket when we found it. Otherwise find it by name, or check Bevy and approve without one.",
+  likelyTicket: "Likely their ticket",
+  findTicket: "Find their ticket by name",
+  findTicketPlaceholder: "Name on the ticket",
+  noTicketFound: "No unclaimed ticket with that name.",
+  approveWithTicket: "Approve with this ticket",
+  approveWithout: "Approve without a ticket as",
   noRequests: "No requests waiting.",
   orderEmail: "Order email",
   approveAs: "Approve as",
+  approveAsShort: "Give",
   approve: "Approve",
   decline: "Decline",
   decided: "Decided",
   approved: "Approved",
   declined: "Declined",
 
-  // Bevy import
-  importIntro:
-    "Upload the attendee CSV from Bevy. Each ticket gives a role when that person signs in. " +
-    "Re-uploading changes nothing.",
-  chooseFile: "Choose CSV file",
-  columns: "Columns",
-  columnLabels: {
-    email: "Email",
-    first: "First name",
-    last: "Last name",
-    name: "Full name",
-    ticket: "Ticket type",
-    ref: "Order / attendee ID",
-  },
-  noColumn: "— none —",
-  noRefWarning: "No ID column: two orders with the same email and ticket type count as one.",
-  tickets: "Ticket types",
-  ticketsHint:
-    'Pick a role per ticket type. "Expo listing paid" marks the listing paid (you still ' +
-    'publish). "Skip" leaves rows out.',
-  paidListingOption: "Expo listing paid",
-  skip: "Skip",
-  rowsReady: (n: number) => `${n} ${n === 1 ? "row" : "rows"} ready to import.`,
-  importButton: "Import",
-  importing: "Importing…",
-  importResult: (r: {
-    granted: number;
-    already: number;
-    people: number;
-    listingsPaid: number;
-    skipped: number;
-  }) =>
-    `Done: ${r.granted} roles given (${r.people} new people), ` +
-    (r.listingsPaid ? `${r.listingsPaid} Expo listings marked paid, ` : "") +
-    `${r.already} already in, ${r.skipped} skipped.`,
-  skippedReasons: {
-    invalid: "missing or bad email / ID",
-    claimed: "ticket ID already used by someone else",
+  // Bevy tickets (daily pull of the attendee list; emails come masked)
+  bevyIntro:
+    "Bevy hides buyers' emails (a*****@example.com), so we match each ticket to a login whose " +
+    "email fits: same first letter, length and domain. Clear cases confirm themselves; the rest " +
+    "wait here. Check the name, then confirm.",
+  autoClaims: "Confirmed automatically",
+  autoClaimsIntro:
+    "Their sign-in email fit the ticket and the name matched (or a company email with no name " +
+    "yet). Undo removes the role; that ticket then waits here for you.",
+  noAutoClaims: "None yet.",
+  undo: "Undo",
+  confirmUndo: (name: string, ticket: string) =>
+    `Undo ${ticket} for ${name}? They lose what it gave them.`,
+  bevyOk: (date: string, tickets: number, unclaimed: number) =>
+    `Bevy: last pulled ${date}. ${tickets} tickets, ${unclaimed} not matched to anyone yet.`,
+  bevyNever: "Bevy: no pulls yet.",
+  bevyFailing: (since: string | null) =>
+    `Bevy pull is failing${since ? ` (last success ${since})` : ""}. New tickets aren't coming in.`,
+  bevyStale: (date: string) => `Bevy hasn't been pulled since ${date}.`,
+  bevyMatches: "Likely matches",
+  noBevyMatches: "Nothing to confirm. New ticket holders show up here after they sign in.",
+  ticketOf: (name: string) => `Ticket name: ${name}`,
+  nameMatches: "Same name",
+  nameDiffers: "Different name: check before confirming",
+  viaOrderEmail: "Fits the email on their request",
+  viaPaymentEmail: "Fits the email they say they paid with",
+  gives: {
+    "listing:directory": "Marks their listing paid (directory)",
+    "listing:matching": "Marks their listing paid (matching)",
   } as Record<string, string>,
-  parseError: "Couldn't read that file. Is it a CSV export?",
+  givesRole: (role: string) => `Gives ${role}`,
+  paidListing: "Expo listing paid",
+  unknownTicket: "Unknown ticket type: pick what it gives",
+  confirm: "Confirm",
+  claimErrors: {
+    claimed: "That ticket is already matched to someone else.",
+    noListing: "They have no Expo listing yet.",
+    pickRole: "Pick what this ticket gives.",
+    other: "That didn't work. Try again.",
+  } as Record<string, string>,
+  confirmed: "Confirmed.",
 
   // Demo account (portal.people.is_demo): sample data only
   demoTitle: "Demo data",
   demoIntro: "Everything here is sample data. Nothing reaches real participants or sends email.",
   demoReset: "Reset demo data",
   demoResetDone: "Demo data reset.",
-  demoRealOnly: "Close date and Bevy import are for real accounts only.",
+  demoRealOnly: "Close date, Bevy tickets and the payment link are for real accounts only.",
 
   // Expo settings
   expoIntro: "After this, the directory closes and founders can't approve or decline.",
@@ -441,6 +480,9 @@ export const admin = {
   closedSince: (date: string) => `Closed since ${date}.`,
   save: "Save",
   clear: "Clear date",
+  ticketUrl: "Bevy link for the listing ticket",
+  ticketUrlHint: 'Providers see a "Pay in Bevy" button with this link until their listing is paid.',
+  ticketUrlInvalid: "Use a full https:// link.",
   suggestions: "Provider suggestions",
   suggestionsIntro: "Providers founders suggested (outreach leads).",
   noSuggestions: "No suggestions yet.",

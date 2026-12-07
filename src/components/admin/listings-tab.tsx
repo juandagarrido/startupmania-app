@@ -3,12 +3,19 @@ import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Notice } from "@/components/admin/shared";
+import { useClaimTicket } from "@/components/admin/bevy-match";
+import { Notice, formatDate } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import {
+  type BevyMatch,
+  adminBevyMatchesQuery,
+  adminUnmatchedListingsQuery,
+  isListingKind,
+} from "@/lib/admin";
 import { admin as copy, providerForm } from "@/lib/copy";
 import { categoriesQuery } from "@/lib/expo";
 import {
@@ -21,11 +28,16 @@ import {
 
 /**
  * Publish flow (step 5) + match counts, with a filter for live matching listings that have none.
- * "Paid" = a Bevy Expo listing ticket (from the CSV import) with the listing's contact email.
+ * "Paid" = a confirmed Bevy Expo listing ticket recorded for the listing's contact email. Clear
+ * cases confirm themselves; a listing ticket that fits less clearly (or through the email the
+ * provider says they paid with) shows up as "likely theirs" to confirm. Listing tickets nobody
+ * fits are listed at the bottom (real world only).
  */
-export function ListingsTab() {
+export function ListingsTab({ demo = false }: { demo?: boolean }) {
   const { data: providers, isPending, isError } = useQuery(adminProvidersQuery);
   const payments = useQuery(adminProviderPaymentsQuery);
+  const { data: matches = [] } = useQuery({ ...adminBevyMatchesQuery, enabled: !demo });
+  const { data: unmatched = [] } = useQuery({ ...adminUnmatchedListingsQuery, enabled: !demo });
   const [zeroOnly, setZeroOnly] = useState(false);
 
   if (isPending || payments.isPending) return <Skeleton className="h-32 w-full rounded-xl" />;
@@ -36,8 +48,18 @@ export function ListingsTab() {
     const key = pay.email.toLowerCase();
     if (!paidBy.has(key)) paidBy.set(key, pay);
   }
-  const listed = new Set(providers.map((p) => p.contactEmail.toLowerCase()));
-  const unclaimed = payments.data.filter((pay) => !listed.has(pay.email.toLowerCase()));
+
+  const unpaidEmails = providers
+    .filter((p) => !p.publishedAt && !paidBy.has(p.contactEmail.toLowerCase()))
+    .map((p) => p.contactEmail);
+  async function copyUnpaid() {
+    try {
+      await navigator.clipboard.writeText(unpaidEmails.join(", "));
+      toast.success(copy.copiedUnpaid(unpaidEmails.length));
+    } catch {
+      toast.error(copy.error);
+    }
+  }
 
   const shown = zeroOnly
     ? providers.filter((p) => p.publishedAt && p.level === "matching" && p.matchCount === 0)
@@ -46,6 +68,11 @@ export function ListingsTab() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{copy.listingsIntro}</p>
+      {unpaidEmails.length > 0 && (
+        <Button size="sm" variant="outline" onClick={copyUnpaid}>
+          {copy.copyUnpaid(unpaidEmails.length)}
+        </Button>
+      )}
       {providers.length > 0 && (
         <div className="flex items-center gap-3">
           <Switch id="zero-only" checked={zeroOnly} onCheckedChange={setZeroOnly} />
@@ -65,20 +92,24 @@ export function ListingsTab() {
               key={p.id}
               provider={p}
               payment={paidBy.get(p.contactEmail.toLowerCase()) ?? null}
+              likely={matches.filter((m) => m.providerId === p.id && isListingKind(m.kind))}
             />
           ))}
         </ul>
       )}
-      {unclaimed.length > 0 && (
+      {unmatched.length > 0 && (
         <section className="space-y-2 rounded-xl border bg-muted/50 p-4">
           <h3 className="font-display font-semibold">{copy.paidNoListing}</h3>
           <p className="text-sm text-muted-foreground">{copy.paidNoListingIntro}</p>
           <ul className="space-y-1 text-sm">
-            {unclaimed.map((pay) => (
-              <li key={pay.id} className="break-all">
-                {pay.name ? `${pay.name} · ` : ""}
-                {pay.email}
-                {pay.ticket && <span className="text-muted-foreground"> · {pay.ticket}</span>}
+            {unmatched.map((t) => (
+              <li key={t.attendeeId} className="break-all">
+                {t.ticketName || "—"} · {t.maskedEmail}
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {t.ticketTitle}
+                  {t.registeredAt && ` · ${formatDate(t.registeredAt)}`}
+                </span>
               </li>
             ))}
           </ul>
@@ -91,9 +122,11 @@ export function ListingsTab() {
 function ProviderRow({
   provider: p,
   payment,
+  likely,
 }: {
   provider: AdminProvider;
   payment: ProviderPayment | null;
+  likely: BevyMatch[];
 }) {
   const queryClient = useQueryClient();
   const { data: categories = [] } = useQuery(categoriesQuery);
@@ -152,6 +185,7 @@ function ProviderRow({
           </Badge>
         ))}
       </div>
+      {!payment && likely.map((m) => <LikelyPayment key={m.attendeeId} match={m} />)}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a
           href={p.linkUrl.startsWith("http") ? p.linkUrl : `https://${p.linkUrl}`}
@@ -167,5 +201,24 @@ function ProviderRow({
         </Button>
       </div>
     </li>
+  );
+}
+
+/** A Bevy listing ticket whose masked email fits this listing's contact: confirm the payment. */
+function LikelyPayment({ match: m }: { match: BevyMatch }) {
+  const { claim, busy } = useClaimTicket();
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-dashed p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <span className="min-w-0 break-words">
+        {copy.bevyLikelyPaid(m.ticketTitle, m.ticketName || "—")}
+        <span className="block text-xs text-muted-foreground">
+          {m.maskedEmail} · {m.nameMatch ? copy.nameMatches : copy.nameDiffers}
+          {m.via === "payment_email" && ` · ${copy.viaPaymentEmail}`}
+        </span>
+      </span>
+      <Button size="sm" disabled={busy} onClick={() => claim(m.attendeeId, m.personId)}>
+        {copy.confirmPayment}
+      </Button>
+    </div>
   );
 }

@@ -95,7 +95,7 @@ function NoAccess({ email, personId }: { email: string; personId: string | null 
       {personId && (
         <>
           <div className="border-t pt-6">
-            <RequestAccess personId={personId} email={email} />
+            <RequestAccess personId={personId} />
           </div>
           <div className="space-y-2 border-t pt-6">
             <p className="text-sm text-muted-foreground">{noAccess.providerPrompt}</p>
