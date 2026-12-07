@@ -160,8 +160,10 @@ Admin (minimum slice of ADM-01…04)
    connector both mask them (`a*****@cogo.now`): first letter, one `*` per hidden character, domain.
    So the step-7 CSV import (created people from emails) was dropped in migration
    `20261201000000_bevy_tickets` (built Nov 30; applied to live Dec 7, recorded as `20261207162516`;
-   the daily pull task isn't scheduled yet). Instead:
-   (a) **Daily pull** by a scheduled Claude task: Bevy connector → `get_event_attendees` for
+   first pull by hand Dec 7: 13 rows, all hosts/speakers with no ticket type). Instead:
+   (a) **Hourly pull** by a scheduled Claude task (`Bevy pull (Startup Mania app)`, set up in Juanda's
+   Startup Grind project in claude.ai, which holds the Bevy Startup Grind + Supabase Startup Mania
+   connectors; a quiet hour is 4 small calls): Bevy connector → `get_event_attendees` for
    `portal.settings.bevy_event_ids` (`[31950]`, SM3 on the Chicago dashboard; search can't see it
    while unpublished) → Supabase connector → `portal_private.bevy_pull_start` /
    `ingest_bevy_tickets` / `bevy_pull_finish` (DB sessions only) → `portal.bevy_tickets` (one row

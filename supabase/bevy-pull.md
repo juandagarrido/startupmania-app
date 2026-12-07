@@ -4,7 +4,8 @@ Bevy never gives a chapter attendee emails: the dashboard CSV and the Bevy conne
 them (`a*****@cogo.now`), and only Startup Grind HQ can issue API keys. So the app can't call Bevy
 itself. Instead, a scheduled Claude task reads the attendee list through the **Bevy Startup
 Grind** connector and writes it to the app's database through the **Supabase Startup Mania**
-connector, once a day. Migration `20261201000000_bevy_tickets.sql` has the functions it calls.
+connector, every hour (scheduled task `Bevy pull (Startup Mania app)` in the Startup Grind project
+in claude.ai, which has both connectors). Migration `20261201000000_bevy_tickets.sql` has the functions it calls.
 
 What happens to the rows: the app pairs each unclaimed ticket with logins whose email fits the
 mask (same first letter, same length, same domain; one `*` per hidden character). Clear cases
