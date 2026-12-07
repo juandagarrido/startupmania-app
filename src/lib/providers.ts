@@ -217,7 +217,29 @@ export const providerTicketUrlQuery = queryOptions({
   },
 });
 
-/** Has an organizer matched a Bevy listing payment to this login's email? (RLS: own rows only.) */
+/** The email this provider says they paid with in Bevy, if any (RLS: own row only). */
+export const myPaymentEmailQuery = (personId: string) =>
+  queryOptions({
+    queryKey: ["my_payment_email", personId],
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from("provider_payment_emails")
+        .select("email")
+        .maybeSingle();
+      if (error) throw error;
+      return data?.email ?? null;
+    },
+  });
+
+/** Save (or with "" clear) the email this provider paid with. Matches through it wait for an organizer. */
+export async function setMyPaymentEmail(email: string) {
+  const { error } = await supabase.rpc("set_my_payment_email", { p_email: email });
+  if (!error) return null;
+  console.error(error);
+  return error.code === "22023" ? ("invalid" as const) : ("other" as const);
+}
+
+/** Has a Bevy listing payment been matched to this login's email? (RLS: own rows only.) */
 export const myListingPaidQuery = (personId: string, email: string) =>
   queryOptions({
     queryKey: ["my_listing_paid", personId],

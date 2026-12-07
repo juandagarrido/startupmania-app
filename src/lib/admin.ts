@@ -274,8 +274,11 @@ export type BevyMatch = {
   personName: string;
   /** Same first and last name as the account (accents and case ignored). */
   nameMatch: boolean;
-  /** Which email fits the mask: their sign-in email or the order email on their request. */
-  via: "email" | "order_email";
+  /**
+   * Which email fits the mask: their sign-in email, the order email on their request, or the
+   * email their listing says they paid with.
+   */
+  via: "email" | "order_email" | "payment_email";
   requestId: string | null;
   providerId: string | null;
 };
@@ -302,6 +305,32 @@ export const adminBevyMatchesQuery = queryOptions({
       via: m.via as BevyMatch["via"],
       requestId: m.request_id ?? null,
       providerId: m.provider_id ?? null,
+    }));
+  },
+});
+
+export type UnmatchedListingTicket = {
+  attendeeId: string;
+  ticketName: string;
+  maskedEmail: string;
+  ticketTitle: string;
+  kind: BevyKind;
+  registeredAt: string | null;
+};
+
+/** Listing tickets paid in Bevy that no listing's email fits yet (paid before signing up, or another email). */
+export const adminUnmatchedListingsQuery = queryOptions({
+  queryKey: ["admin_bevy_unmatched_listings"],
+  queryFn: async (): Promise<UnmatchedListingTicket[]> => {
+    const { data, error } = await supabase.rpc("admin_bevy_unmatched_listings");
+    if (error) throw error;
+    return data.map((t) => ({
+      attendeeId: t.attendee_id,
+      ticketName: t.ticket_name ?? "",
+      maskedEmail: t.masked_email ?? "",
+      ticketTitle: t.ticket_title ?? "",
+      kind: (t.kind ?? null) as BevyKind,
+      registeredAt: t.registered_at ?? null,
     }));
   },
 });
@@ -436,6 +465,7 @@ export async function claimBevyTicket(
 /** Everything a confirmed ticket can change. */
 export const BEVY_QUERY_KEYS = [
   ["admin_bevy_matches"],
+  ["admin_bevy_unmatched_listings"],
   ["admin_bevy_auto_claims"],
   ["admin_bevy_tickets"],
   ["admin_bevy_status"],

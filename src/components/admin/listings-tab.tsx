@@ -4,13 +4,18 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useClaimTicket } from "@/components/admin/bevy-match";
-import { Notice } from "@/components/admin/shared";
+import { Notice, formatDate } from "@/components/admin/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { type BevyMatch, adminBevyMatchesQuery, isListingKind } from "@/lib/admin";
+import {
+  type BevyMatch,
+  adminBevyMatchesQuery,
+  adminUnmatchedListingsQuery,
+  isListingKind,
+} from "@/lib/admin";
 import { admin as copy, providerForm } from "@/lib/copy";
 import { categoriesQuery } from "@/lib/expo";
 import {
@@ -23,13 +28,16 @@ import {
 
 /**
  * Publish flow (step 5) + match counts, with a filter for live matching listings that have none.
- * "Paid" = a confirmed Bevy Expo listing ticket recorded for the listing's contact email. A listing
- * ticket whose masked email fits the contact email shows up as "likely theirs" to confirm.
+ * "Paid" = a confirmed Bevy Expo listing ticket recorded for the listing's contact email. Clear
+ * cases confirm themselves; a listing ticket that fits less clearly (or through the email the
+ * provider says they paid with) shows up as "likely theirs" to confirm. Listing tickets nobody
+ * fits are listed at the bottom (real world only).
  */
 export function ListingsTab({ demo = false }: { demo?: boolean }) {
   const { data: providers, isPending, isError } = useQuery(adminProvidersQuery);
   const payments = useQuery(adminProviderPaymentsQuery);
   const { data: matches = [] } = useQuery({ ...adminBevyMatchesQuery, enabled: !demo });
+  const { data: unmatched = [] } = useQuery({ ...adminUnmatchedListingsQuery, enabled: !demo });
   const [zeroOnly, setZeroOnly] = useState(false);
 
   if (isPending || payments.isPending) return <Skeleton className="h-32 w-full rounded-xl" />;
@@ -40,8 +48,6 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
     const key = pay.email.toLowerCase();
     if (!paidBy.has(key)) paidBy.set(key, pay);
   }
-  const listed = new Set(providers.map((p) => p.contactEmail.toLowerCase()));
-  const unclaimed = payments.data.filter((pay) => !listed.has(pay.email.toLowerCase()));
 
   const unpaidEmails = providers
     .filter((p) => !p.publishedAt && !paidBy.has(p.contactEmail.toLowerCase()))
@@ -91,16 +97,19 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
           ))}
         </ul>
       )}
-      {unclaimed.length > 0 && (
+      {unmatched.length > 0 && (
         <section className="space-y-2 rounded-xl border bg-muted/50 p-4">
           <h3 className="font-display font-semibold">{copy.paidNoListing}</h3>
           <p className="text-sm text-muted-foreground">{copy.paidNoListingIntro}</p>
           <ul className="space-y-1 text-sm">
-            {unclaimed.map((pay) => (
-              <li key={pay.id} className="break-all">
-                {pay.name ? `${pay.name} · ` : ""}
-                {pay.email}
-                {pay.ticket && <span className="text-muted-foreground"> · {pay.ticket}</span>}
+            {unmatched.map((t) => (
+              <li key={t.attendeeId} className="break-all">
+                {t.ticketName || "—"} · {t.maskedEmail}
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {t.ticketTitle}
+                  {t.registeredAt && ` · ${formatDate(t.registeredAt)}`}
+                </span>
               </li>
             ))}
           </ul>
@@ -204,6 +213,7 @@ function LikelyPayment({ match: m }: { match: BevyMatch }) {
         {copy.bevyLikelyPaid(m.ticketTitle, m.ticketName || "—")}
         <span className="block text-xs text-muted-foreground">
           {m.maskedEmail} · {m.nameMatch ? copy.nameMatches : copy.nameDiffers}
+          {m.via === "payment_email" && ` · ${copy.viaPaymentEmail}`}
         </span>
       </span>
       <Button size="sm" disabled={busy} onClick={() => claim(m.attendeeId, m.personId)}>

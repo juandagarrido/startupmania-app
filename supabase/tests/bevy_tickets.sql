@@ -1,7 +1,8 @@
 -- Tests for migration 20261201000000_bevy_tickets.sql: masked-email matching, the pull
 -- (database sessions only), likely matches, clear cases confirming themselves (after a pull and at
 -- sign-in), confirming a ticket (role / listing payment / request), undo, claim-once, gone
--- tickets, pull status, provider ticket link. Everything rolls back.
+-- tickets, pull status, provider ticket link, the email a provider paid with, paid listings nobody
+-- fits. Everything rolls back.
 begin;
 
 insert into auth.users (id, email) values
@@ -9,7 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000b7102', 'founder@sisu.company'),    -- applicant (one of the 64)
   ('00000000-0000-0000-0000-0000000b7103', 'anna@example.com'),        -- plain account, bought with another email
   ('00000000-0000-0000-0000-0000000b7104', 'prov@acme.co'),            -- provider with an unpublished listing
-  ('00000000-0000-0000-0000-0000000b7105', 'nobody@example.com');      -- plain account
+  ('00000000-0000-0000-0000-0000000b7105', 'nobody@example.com'),      -- plain account
+  ('00000000-0000-0000-0000-0000000b7108', 'zoe@beta.io');             -- provider who paid with another email
 insert into portal.entitlements (person_id, role, source, source_ref)
 select id, 'admin', 'manual', 'test-admin' from portal.people where email = 'boss@example.com';
 insert into portal.entitlements (person_id, role, source, source_ref)
@@ -23,6 +25,12 @@ insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_s
 select '00000000-0000-0000-0000-0000000b7301', id, '00000000-0000-0000-0000-0000000b7201', 'directory',
        'Books', 'Startups', 'acme.co', true
 from portal.people where email = 'prov@acme.co';
+insert into portal.organizations (id, kind, name)
+values ('00000000-0000-0000-0000-0000000b7202', 'service_business', 'Beta Law');
+insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url, capacity_confirmed)
+select '00000000-0000-0000-0000-0000000b7302', id, '00000000-0000-0000-0000-0000000b7202', 'directory',
+       'Law', 'Startups', 'beta.io', true
+from portal.people where email = 'zoe@beta.io';
 -- A demo person whose email fits a mask must never be offered.
 insert into portal.people (email, is_demo) values ('xavie@gmail.com', true);
 
@@ -81,10 +89,11 @@ begin
   r := portal_private.bevy_pull_finish(31950, (s ->> 'started_at')::timestamptz, 5, true);
   assert (r ->> 'active')::int = 5 and (r ->> 'gone')::int = 0 and not (r ->> 'count_mismatch')::boolean,
          'finish: ' || r::text;
-  -- 101 fits the applicant's own email and name: confirmed by itself. 102 fits only a request's
-  -- order email and 103 is a listing payment: those wait. Host row, nobody, demo: ignored.
-  assert (r ->> 'auto_confirmed')::int = 1 and (r ->> 'matches_waiting')::int = 2,
-         'one confirmed by itself, two waiting: ' || r::text;
+  -- 101 fits the applicant's own email and name, 103 a nameless provider on a company domain:
+  -- both confirmed by themselves. 102 fits only a request's order email: it waits.
+  -- Host row, nobody, demo: ignored.
+  assert (r ->> 'auto_confirmed')::int = 2 and (r ->> 'matches_waiting')::int = 1,
+         'two confirmed by themselves, one waiting: ' || r::text;
   assert exists (select 1 from portal.entitlements where person_id = public.t_person('founder@sisu.company')
                  and role = 'competing_founder' and source = 'bevy' and source_ref = '101' and revoked_at is null),
          'competing_founder from Bevy ticket 101';
@@ -94,6 +103,13 @@ begin
                  and actor_id is null), 'auto claim audited';
   assert (select first_name = 'Eugenia' from portal.people where email = 'founder@sisu.company'),
          'names already there are kept';
+  -- The listing payment: recorded, level follows the ticket (unpublished), no role.
+  assert exists (select 1 from portal.provider_payments where email = 'prov@acme.co' and source = 'bevy'
+                 and source_ref = '103' and ticket like 'Services Expo%'), 'payment recorded by itself';
+  assert (select level = 'matching' from portal.providers where id = '00000000-0000-0000-0000-0000000b7301'),
+         'level set from the ticket';
+  assert not exists (select 1 from portal.entitlements where person_id = public.t_person('prov@acme.co')),
+         'a paid listing grants no role (publishing does)';
   assert (portal_private.bevy_pull_start(31950) ->> 'known')::int = 5
      and not (portal_private.bevy_pull_start(31950) ->> 'full_due')::boolean, 'next pull knows 5, full not due';
 end $$;
@@ -113,6 +129,7 @@ begin
     $q$select portal.admin_claim_bevy_ticket('105', portal_private.current_person_id())$q$,
     $q$select portal.admin_release_bevy_ticket('101')$q$,
     $q$select portal.admin_set_provider_ticket_url('https://example.com')$q$,
+    $q$select portal.admin_bevy_unmatched_listings()$q$,
     $q$select portal_private.ingest_bevy_tickets(31950, '[]')$q$,
     $q$select portal_private.bevy_pull_finish(31950, now(), 0, true)$q$
   ] loop
@@ -136,15 +153,12 @@ begin
   exception when insufficient_privilege then null; end;
 
   assert (select count(*) from portal.bevy_tickets) = 5, 'admin reads tickets';
-  assert (select count(*) from portal.admin_bevy_matches()) = 2, 'two matches';
+  assert (select count(*) from portal.admin_bevy_matches()) = 1, 'one match';
 
   select * into m from portal.admin_bevy_matches() where attendee_id = '102';
   assert m.person_id = public.t_person('anna@example.com') and m.via = 'order_email'
      and m.request_id is not null and not m.name_match, 'startup pass fits the request''s order email';
 
-  select * into m from portal.admin_bevy_matches() where attendee_id = '103';
-  assert m.kind = 'listing:matching' and m.provider_id = '00000000-0000-0000-0000-0000000b7301',
-         'listing ticket fits the provider';
 
   -- The auto-confirmed competitor pass: claim-once holds, confirming again is a no-op.
   assert portal.admin_claim_bevy_ticket('101', public.t_person('founder@sisu.company')) = 'already',
@@ -178,14 +192,15 @@ begin
   assert exists (select 1 from portal.entitlements where person_id = public.t_person('anna@example.com')
                  and role = 'attendee' and source_ref = '102'), 'attendee from Bevy ticket 102';
 
-  -- Listing ticket: payment recorded, level follows the ticket (unpublished), no role.
+  -- Listing payment: undo removes the payment; the organizer confirms it by hand.
+  perform portal.admin_release_bevy_ticket('103');
+  assert not exists (select 1 from portal.provider_payments where source_ref = '103'), 'undo removes the payment';
+  select * into m from portal.admin_bevy_matches() where attendee_id = '103';
+  assert m.kind = 'listing:matching' and m.provider_id = '00000000-0000-0000-0000-0000000b7301',
+         'listing ticket offered to organizers again';
   assert portal.admin_claim_bevy_ticket('103', public.t_person('prov@acme.co')) = 'payment', 'payment';
-  assert exists (select 1 from portal.provider_payments where email = 'prov@acme.co' and source = 'bevy'
-                 and source_ref = '103' and ticket like 'Services Expo%'), 'payment recorded';
-  assert (select level = 'matching' from portal.providers where id = '00000000-0000-0000-0000-0000000b7301'),
-         'level set from the ticket';
-  assert not exists (select 1 from portal.entitlements where person_id = public.t_person('prov@acme.co')),
-         'a paid listing grants no role (publishing does)';
+  assert exists (select 1 from portal.provider_payments where email = 'prov@acme.co' and source_ref = '103'),
+         'payment recorded';
   begin
     perform portal.admin_claim_bevy_ticket('105', public.t_person('nobody@example.com'), 'provider');
     assert false, 'paid listing for someone without one';
@@ -213,15 +228,17 @@ begin
     {"id": 104, "first_name": "Host", "last_name": "Person", "email": "f******@sisu.company", "ticket_title": null},
     {"id": 106, "first_name": "Nob", "last_name": "Ody", "email": "n*****@example.com", "ticket_title": "Mystery Thing"},
     {"id": 107, "first_name": "Sam", "last_name": "Lee", "email": "s**@lee.dev", "ticket_title": "Startup Pass"},
-    {"id": 108, "first_name": "Kim", "last_name": "Park", "email": "k***@gmail.com", "ticket_title": "Startup Pass"}
+    {"id": 108, "first_name": "Kim", "last_name": "Park", "email": "k***@gmail.com", "ticket_title": "Startup Pass"},
+    {"id": 109, "first_name": "Zoe", "last_name": "Beta", "email": "b******@beta.io", "ticket_title": "Services Expo - Directory"}
   ]$j$);
-  r := portal_private.bevy_pull_finish(31950, now() - interval '1 hour', 7, true);
+  r := portal_private.bevy_pull_finish(31950, now() - interval '1 hour', 8, true);
   assert (r ->> 'gone')::int = 1 and (select gone_at is not null from portal.bevy_tickets where attendee_id = '105'),
          'missing from a full pull: gone: ' || r::text;
   assert (select registered_at is not null from portal.bevy_tickets where attendee_id = '101'),
          'a row without created_date keeps its registration time';
   assert (r ->> 'matches_waiting')::int = 1 and (r ->> 'auto_confirmed')::int = 0,
-         'unknown ticket type offered, never confirmed by itself; 107/108 have no login yet: ' || r::text;
+         'unknown ticket type offered, never confirmed by itself; 107/108 have no login yet, '
+         '109 fits nobody: ' || r::text;
 
   r := portal_private.bevy_pull_finish(31950, now(), null, false, 'Bevy connector: 503');
   assert (select count(*) from portal_private.bevy_pulls where not ok) = 1, 'failure logged';
@@ -251,7 +268,7 @@ end $$;
 reset role;
 set local request.jwt.claim.sub = '';
 do $$ begin
-  assert (select (portal_private.bevy_pull_finish(31950, now(), 7, false) ->> 'auto_confirmed')::int) = 0,
+  assert (select (portal_private.bevy_pull_finish(31950, now(), 8, false) ->> 'auto_confirmed')::int) = 0,
          'the daily run doesn''t take it either';
   assert exists (select 1 from portal_private.bevy_match_rows() where attendee_id = '108'
                  and person_id = public.t_person('kimp@gmail.com')), 'it waits for an organizer';
@@ -269,8 +286,8 @@ do $$
 declare s record;
 begin
   select * into s from portal.admin_bevy_status();
-  assert s.last_run_ok = true and s.tickets = 6 and s.unclaimed = 1,
-         'status: last run ok, 6 tickets, only 106 unclaimed: ' || row_to_json(s)::text;
+  assert s.last_run_ok = true and s.tickets = 7 and s.unclaimed = 2,
+         'status: last run ok, 7 tickets, 106 and 109 unclaimed: ' || row_to_json(s)::text;
   assert (select count(*) from portal.bevy_tickets where claimed_auto) = 2, 'two confirmed by themselves';
 
   begin
@@ -298,13 +315,63 @@ do $$ begin
   assert (select count(*) from portal.provider_payments) = 1, 'provider reads their payment';
 end $$;
 
+-- Paid in Bevy, no listing fits: 109 (billing@beta.io) is listed for organizers.
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000b7101';
+do $$
+declare u record;
+begin
+  select * into u from portal.admin_bevy_unmatched_listings();
+  assert u.attendee_id = '109' and u.ticket_name = 'Zoe Beta' and u.masked_email = 'b******@beta.io'
+     and u.kind = 'listing:directory' and (select count(*) from portal.admin_bevy_unmatched_listings()) = 1,
+         'paid listing nobody fits: ' || row_to_json(u)::text;
+end $$;
+
+-- Zoe says which email she paid with. Only she reads it; it's matched for an organizer to confirm.
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000b7108';
+do $$ begin
+  begin perform portal.set_my_payment_email('not-an-email'); assert false, 'bad email saved';
+  exception when invalid_parameter_value then null; end;
+  perform portal.set_my_payment_email(' Billing@Beta.io ');
+  assert (select email = 'billing@beta.io' from portal.provider_payment_emails), 'saved, trimmed';
+  perform portal.set_my_payment_email('billing@beta.io');
+  assert (select count(*) from portal.provider_payment_emails) = 1, 'one per listing';
+  assert portal.claim_my_bevy_ticket() = 0, 'a typed email never confirms by itself';
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000b7105';
+do $$ begin
+  assert (select count(*) from portal.provider_payment_emails) = 0, 'others can''t read it';
+  begin perform portal.set_my_payment_email('x@y.co'); assert false, 'saved without a listing';
+  exception when no_data_found then null; end;
+  begin insert into portal.provider_payment_emails values ('00000000-0000-0000-0000-0000000b7302', 'x@y.co');
+    assert false, 'direct write';
+  exception when insufficient_privilege then null; end;
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000b7101';
+do $$
+declare m record;
+begin
+  assert (select count(*) from portal.admin_bevy_unmatched_listings()) = 0, 'no longer unmatched';
+  select * into m from portal.admin_bevy_matches() where attendee_id = '109';
+  assert m.person_id = public.t_person('zoe@beta.io') and m.via = 'payment_email'
+     and m.provider_id = '00000000-0000-0000-0000-0000000b7302', 'matched through the payment email';
+  assert portal.admin_claim_bevy_ticket('109', m.person_id) = 'payment', 'organizer confirms';
+  assert exists (select 1 from portal.provider_payments where email = 'zoe@beta.io' and source_ref = '109'),
+         'payment recorded under her sign-in email (what her listing page reads)';
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000b7108';
+do $$ begin
+  perform portal.set_my_payment_email('');
+  assert (select count(*) from portal.provider_payment_emails) = 0, 'cleared';
+end $$;
+
 reset role;
 do $$
 declare f text;
 begin
   foreach f in array array['portal.admin_claim_bevy_ticket(text,uuid,portal.role)', 'portal.admin_bevy_matches()',
     'portal.admin_bevy_status()', 'portal.admin_set_provider_ticket_url(text)',
-    'portal.admin_release_bevy_ticket(text)', 'portal.claim_my_bevy_ticket()'] loop
+    'portal.admin_release_bevy_ticket(text)', 'portal.claim_my_bevy_ticket()',
+    'portal.set_my_payment_email(text)', 'portal.admin_bevy_unmatched_listings()'] loop
     assert not has_function_privilege('anon', f, 'execute'), 'anon can run ' || f;
     assert (select not prosecdef from pg_proc where oid = f::regprocedure), f || ' must be security invoker';
   end loop;
@@ -315,6 +382,8 @@ begin
   end loop;
   assert not has_table_privilege('anon', 'portal.bevy_tickets', 'select'), 'anon can''t read tickets';
   assert not has_table_privilege('authenticated', 'portal.bevy_tickets', 'insert'), 'no direct writes';
+  assert not has_table_privilege('anon', 'portal.provider_payment_emails', 'select'), 'anon can''t read payment emails';
+  assert not has_table_privilege('authenticated', 'portal.provider_payment_emails', 'update'), 'no direct updates';
 end $$;
 
 \echo 'bevy_tickets: all assertions passed'

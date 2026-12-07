@@ -82,9 +82,9 @@ export function MatchCard({ match: m, compact = false }: { match: BevyMatch; com
         >
           {m.nameMatch ? copy.nameMatches : copy.nameDiffers}
         </Badge>
-        {m.via === "order_email" && (
+        {m.via !== "email" && (
           <Badge variant="outline" className="font-normal">
-            {copy.viaOrderEmail}
+            {m.via === "order_email" ? copy.viaOrderEmail : copy.viaPaymentEmail}
           </Badge>
         )}
         <Badge variant="outline" className="font-normal">

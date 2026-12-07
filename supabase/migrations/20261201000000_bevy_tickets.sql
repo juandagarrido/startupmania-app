@@ -25,17 +25,21 @@
 -- 3b. Clear cases confirm themselves (portal_private.bevy_auto_claim), after every pull and at
 --    sign-in (portal.claim_my_bevy_ticket, so a ticket holder gets in right away): the mask fits
 --    the sign-in email (proven by the emailed code, or the Airtable application's email), the
---    ticket gives a role, it's the only candidate on both sides (one login for the ticket, one
+--    ticket gives a role or pays for the person's listing (an organizer still publishes, so a
+--    wrong match is caught there), it's the only candidate on both sides (one login for the ticket, one
 --    ticket for the login), and either first and last name match, or the account has no name yet
 --    (a fresh login) and the domain isn't webmail (an address at that company is the proof). A
 --    nameless account gets the ticket's name. Everything else waits for an organizer: a
---    different name, a nameless gmail-type login, a fit only through a request's order email,
---    unknown ticket types, several candidates, and every Expo listing payment (organizers publish
---    anyway). Faking one takes an address with the same first letter, length and domain plus the
+--    different name, a nameless gmail-type login, a fit only through a typed email (a request's
+--    order email, a provider's payment email), unknown ticket types, several candidates. Faking one takes an address with the same first letter, length and domain plus the
 --    holder's name, and buys app access, not event entry. Organizers see what was confirmed automatically and can
 --    undo it (portal.admin_release_bevy_ticket); an undone ticket never confirms itself again.
--- 4. Providers can see whether their own listing is paid (to show the pay link until it is), and
---    organizers set the Bevy link for the listing ticket (portal.settings.provider_ticket_url).
+-- 4. Providers can list before or after paying. A pending listing shows the pay link until a
+--    payment is matched (providers read their own payment); organizers set the Bevy link
+--    (portal.settings.provider_ticket_url). A provider who paid with another email says which
+--    (portal.provider_payment_emails, portal.set_my_payment_email): it's matched like a request's order
+--    email, so an organizer confirms. Listing tickets with no listing yet (paid in Bevy first)
+--    are listed for organizers to nudge (portal.admin_bevy_unmatched_listings).
 --
 -- Real world only: demo organizers can't read tickets, matches or claim (assert_not_demo).
 
@@ -91,6 +95,24 @@ create table portal_private.bevy_pulls (
 );
 create index on portal_private.bevy_pulls (event_id, created_at desc);
 revoke all on portal_private.bevy_pulls from public, anon, authenticated;
+
+-- The email a provider paid with in Bevy, when it isn't their sign-in email (typed by them, so
+-- matches through it wait for an organizer). Its own table, not a providers column: published
+-- provider rows are readable by everyone who can browse the directory. Only the owner reads it;
+-- matching reads it inside security-definer functions.
+create table portal.provider_payment_emails (
+  provider_id uuid primary key references portal.providers (id) on delete cascade,
+  email       extensions.citext not null
+              check (length(email::text) <= 254 and email::text ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  updated_at  timestamptz not null default now()
+);
+alter table portal.provider_payment_emails enable row level security;
+revoke all on portal.provider_payment_emails from anon, authenticated;
+grant select on portal.provider_payment_emails to authenticated;
+create policy "payment email own read" on portal.provider_payment_emails for select using (
+  exists (select 1 from portal.providers p
+          where p.id = provider_id and p.person_id = portal_private.current_person_id())
+);
 
 -- Ticket title → what it gives: a ticket role, 'listing:directory' / 'listing:matching' (an Expo
 -- listing payment, not a role), or null (hosts, sponsors, unknown). Same guesses as the old CSV
@@ -255,7 +277,7 @@ returns table (
   person_email  text,
   person_name   text,
   name_match    boolean,
-  via           text,          -- 'email' (sign-in) or 'order_email' (their access request)
+  via           text,          -- 'email' (sign-in), 'order_email' (their request), 'payment_email' (their listing)
   request_id    uuid,
   provider_id   uuid
 )
@@ -279,6 +301,14 @@ language sql stable security definer set search_path = '' as $$
      and lower(split_part(r.order_email::text, '@', 2)) = lower(split_part(t.masked_email, '@', 2))
      and portal_private.bevy_mask_matches(r.order_email::text, t.masked_email)
     join portal.people p on p.id = r.person_id and not p.is_demo
+    union
+    select t.attendee_id, pr.person_id, 'payment_email'
+    from t join portal.provider_payment_emails pe
+      on t.kind like 'listing:%'
+     and lower(split_part(pe.email::text, '@', 2)) = lower(split_part(t.masked_email, '@', 2))
+     and portal_private.bevy_mask_matches(pe.email::text, t.masked_email)
+    join portal.providers pr on pr.id = pe.provider_id
+    join portal.people p on p.id = pr.person_id and not p.is_demo
   )
   select distinct on (t.attendee_id, p.id)
          t.attendee_id, t.ticket_title, t.kind,
@@ -409,7 +439,8 @@ begin
     where m.via = 'email'
       and (m.name_match
            or (m.person_name = '' and not portal_private.is_webmail(split_part(m.person_email, '@', 2))))
-      and m.kind in ('attendee', 'competing_founder', 'guest', 'judge', 'investor')
+      and m.kind in ('attendee', 'competing_founder', 'guest', 'judge', 'investor',
+                     'listing:directory', 'listing:matching')
       and (p_person is null or m.person_id = p_person)
       and (select count(distinct m2.person_id) from m m2 where m2.attendee_id = m.attendee_id) = 1
       and (select count(distinct m3.attendee_id) from m m3 where m3.person_id = m.person_id) = 1
@@ -528,6 +559,56 @@ end $$;
 revoke execute on function portal_private.admin_set_provider_ticket_url(text) from public, anon;
 grant execute on function portal_private.admin_set_provider_ticket_url(text) to authenticated;
 
+-- A provider says which email they paid with (null clears it). Their own listing only.
+create or replace function portal_private.set_my_payment_email(p_email text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_me    uuid := portal_private.current_person_id();
+  v_email text := nullif(lower(btrim(p_email)), '');
+  v_prov  uuid;
+begin
+  if v_me is null then
+    raise exception 'set_my_payment_email: sign in first' using errcode = '42501';
+  end if;
+  if v_email is not null and (v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(v_email) > 254) then
+    raise exception 'set_my_payment_email: not an email address' using errcode = '22023';
+  end if;
+  select id into v_prov from portal.providers where person_id = v_me;
+  if v_prov is null then
+    raise exception 'set_my_payment_email: no listing yet' using errcode = 'P0002';
+  end if;
+  if v_email is null then
+    delete from portal.provider_payment_emails where provider_id = v_prov;
+  else
+    insert into portal.provider_payment_emails (provider_id, email) values (v_prov, v_email)
+    on conflict (provider_id) do update set email = excluded.email, updated_at = now();
+  end if;
+end $$;
+revoke execute on function portal_private.set_my_payment_email(text) from public, anon;
+grant execute on function portal_private.set_my_payment_email(text) to authenticated;
+
+-- Listing tickets nobody fits yet: paid in Bevy, but no listing with a matching email (they paid
+-- first and haven't signed up, or used another address). Organizers nudge them by name.
+create or replace function portal_private.admin_bevy_unmatched_listings()
+returns table (attendee_id text, ticket_name text, masked_email text, ticket_title text,
+               kind text, registered_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform portal_private.assert_admin('admin_bevy_unmatched_listings');
+  perform portal_private.assert_not_demo('admin_bevy_unmatched_listings');
+  return query
+  with m as materialized (select distinct r.attendee_id from portal_private.bevy_match_rows() r)
+  select t.attendee_id, concat_ws(' ', t.first_name, t.last_name), t.masked_email, t.ticket_title,
+         portal_private.bevy_ticket_kind(t.ticket_title), t.registered_at
+  from portal.bevy_tickets t
+  where t.claimed_by is null and t.gone_at is null
+    and portal_private.bevy_ticket_kind(t.ticket_title) like 'listing:%'
+    and not exists (select 1 from m where m.attendee_id = t.attendee_id)
+  order by t.registered_at desc nulls last;
+end $$;
+revoke execute on function portal_private.admin_bevy_unmatched_listings() from public, anon;
+grant execute on function portal_private.admin_bevy_unmatched_listings() to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- Data API wrappers (world checks here, like the other portal.admin_* wrappers)
 -- ---------------------------------------------------------------------------
@@ -559,6 +640,16 @@ language sql security invoker set search_path = '' as $$
   select portal_private.assert_not_demo('admin_release_bevy_ticket');
   select portal_private.admin_release_bevy_ticket(p_ticket);
 $$;
+create or replace function portal.set_my_payment_email(p_email text) returns void
+language sql security invoker set search_path = '' as $$
+  select portal_private.set_my_payment_email(p_email);
+$$;
+create or replace function portal.admin_bevy_unmatched_listings()
+returns table (attendee_id text, ticket_name text, masked_email text, ticket_title text,
+               kind text, registered_at timestamptz)
+language sql stable security invoker set search_path = '' as $$
+  select * from portal_private.admin_bevy_unmatched_listings();
+$$;
 create or replace function portal.claim_my_bevy_ticket() returns int
 language sql security invoker set search_path = '' as $$
   select portal_private.claim_my_bevy_ticket();
@@ -575,12 +666,16 @@ revoke execute on function portal.admin_bevy_status() from public, anon;
 revoke execute on function portal.admin_set_provider_ticket_url(text) from public, anon;
 revoke execute on function portal.admin_release_bevy_ticket(text) from public, anon;
 revoke execute on function portal.claim_my_bevy_ticket() from public, anon;
+revoke execute on function portal.set_my_payment_email(text) from public, anon;
+revoke execute on function portal.admin_bevy_unmatched_listings() from public, anon;
 grant execute on function portal.admin_claim_bevy_ticket(text, uuid, portal.role) to authenticated;
 grant execute on function portal.admin_bevy_matches() to authenticated;
 grant execute on function portal.admin_bevy_status() to authenticated;
 grant execute on function portal.admin_set_provider_ticket_url(text) to authenticated;
 grant execute on function portal.admin_release_bevy_ticket(text) to authenticated;
 grant execute on function portal.claim_my_bevy_ticket() to authenticated;
+grant execute on function portal.set_my_payment_email(text) to authenticated;
+grant execute on function portal.admin_bevy_unmatched_listings() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- The email-based CSV import can't work with masked emails: gone.

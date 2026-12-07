@@ -12,8 +12,9 @@ confirm themselves at the end of every run (`bevy_pull_finish`) and when the per
 sign-in email fits, role ticket, the only candidate on both sides, and the name matches (or the
 account has no name yet and the email isn't gmail-type webmail). The rest wait in `/admin` for an
 organizer. Confirming grants the ticket's role (source `bevy`, ref = Bevy attendee id,
-claim-once) or marks an Expo listing paid (always by an organizer). Organizers can undo any
-automatic one in `/admin` → Bevy.
+claim-once) or marks an Expo listing paid. Organizers can undo any automatic one in `/admin` →
+Bevy. Matches through an email someone typed (the order email on an access request, or the email a
+provider says they paid with) always wait for an organizer.
 
 - Events pulled: `portal.settings.bevy_event_ids` (starts as `[31950]`, SM3 on the Chicago
   dashboard). Add the hidden provider event here if there is one:

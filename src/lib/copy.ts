@@ -243,14 +243,24 @@ export const providerForm = {
   intro: "Tell founders what you offer. We review every listing before it goes live.",
   statusPending: "Waiting for review",
   statusPendingBody: "We'll let you know when it's live. You can keep editing.",
-  // DRAFT — unpaid listing: pay in Bevy (the app can't see who paid, so we match it by hand).
+  // DRAFT — unpaid listing: pay in Bevy. Bevy masks emails, so the app matches the payment to
+  // this email (within a day); a different email waits for an organizer to confirm.
   payTitle: "Pay for your listing",
   payBody:
-    "Buy the listing ticket in Bevy with this email address. We'll match the payment to " +
-    "your listing and review it.",
+    "Buy the listing ticket in Bevy with this email address. Within a day the payment shows " +
+    "up here, and we review your listing.",
   payPrices: "Directory listing $250 · Directory + matching $1,200 (early) / $2,000",
   payCta: "Pay in Bevy",
   payNoLink: "We'll email you the payment link.",
+  payOtherEmail: "Paid with a different email?",
+  payOtherEmailHint: "Tell us the email you used in Bevy and we'll match the payment by hand.",
+  payOtherEmailLabel: "Email you paid with",
+  payOtherEmailSaved: (email: string) => `We'll also look for a payment from ${email}.`,
+  payOtherEmailSave: "Save",
+  payOtherEmailChange: "Change",
+  payOtherEmailRemove: "Remove",
+  payOtherEmailInvalid: "Enter an email address.",
+  payOtherEmailError: "Couldn't save that email. Try again.",
   paidNote: "Payment received.",
   statusLive: "Live in the directory",
   statusLiveBody: "Founders can see it. Changes show up right away.",
@@ -374,9 +384,10 @@ export const admin = {
   paid: "Paid",
   notPaid: "No payment found",
   paidTicket: (ticket: string) => `Paid: ${ticket}`,
-  paidNoListing: "Paid, no listing yet",
+  paidNoListing: "Paid in Bevy, no listing yet",
   paidNoListingIntro:
-    "Paid in Bevy, no listing (or a different email). Send them app.startupmania.org/provider.",
+    "Listing tickets no listing's email fits. Send them app.startupmania.org/provider; if " +
+    "they paid with another email, they can add it there.",
   bevyLikelyPaid: (ticket: string, name: string) =>
     `Bevy ticket likely theirs: ${ticket} (${name})`,
   confirmPayment: "Confirm payment",
@@ -436,6 +447,7 @@ export const admin = {
   nameMatches: "Same name",
   nameDiffers: "Different name: check before confirming",
   viaOrderEmail: "Fits the email on their request",
+  viaPaymentEmail: "Fits the email they say they paid with",
   gives: {
     "listing:directory": "Marks their listing paid (directory)",
     "listing:matching": "Marks their listing paid (matching)",

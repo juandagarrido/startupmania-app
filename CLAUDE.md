@@ -178,8 +178,8 @@ Admin (minimum slice of ADM-01…04)
    find-ticket-by-name) and Listings ("likely paid").
    **Clear cases confirm themselves** (agreed Nov 30; `portal_private.bevy_auto_claim`), after every
    pull and at sign-in (`portal.claim_my_bevy_ticket`, called by `useMe` when a login has no roles
-   and Airtable has nothing): mask fits the sign-in email, role ticket (never listing payments),
-   one candidate on both sides, and first+last name match OR the account has no name yet on a
+   and Airtable has nothing): mask fits the sign-in email, role ticket or listing payment (with a
+   listing; added Dec 7), one candidate on both sides, and first+last name match OR the account has no name yet on a
    non-webmail domain (`portal_private.is_webmail`); a nameless account takes the ticket's name.
    Everything else waits for an organizer. `/admin` → Bevy lists auto-confirmed tickets with Undo
    (`portal.admin_release_bevy_ticket`: deletes the role/payment, `released_at` so it never
@@ -192,10 +192,15 @@ Admin (minimum slice of ADM-01…04)
    different from the sign-in email); organizers approve with the matched ticket, or without one
    (role, source `bevy`, ref `request:<id>`), or decline. No Bevy order IDs: the connector doesn't
    expose them (only attendee ids), and buyers can't see attendee ids.
-   (d) **Provider payment**: unpublished listings on `/provider` show "Pay for your listing" with
-   `portal.settings.provider_ticket_url` (set in `/admin` → Expo; until then "we'll email you the
-   link") and the email to buy with, until a payment is matched. `/admin` → Listings copies the
-   emails of unpaid listings (reminders by hand for now).
+   (d) **Provider payment** (either order works: listing first or pay first): unpublished listings
+   on `/provider` show "Pay for your listing" with `portal.settings.provider_ticket_url` (set in
+   `/admin` → Expo; until then "we'll email you the link") and the email to buy with, until a
+   payment is matched. "Paid with a different email?" saves `portal.provider_payment_emails` (own
+   table, not a `providers` column: published provider rows are directory-readable) through
+   `portal.set_my_payment_email`; matches through it (`via = 'payment_email'`) always wait for an
+   organizer. `/admin` → Listings copies the emails of unpaid listings (reminders by hand for now)
+   and lists "Paid in Bevy, no listing yet" (`portal.admin_bevy_unmatched_listings`: listing
+   tickets nobody fits, by ticket name + masked email) so organizers can nudge them.
    Onboarding attendees: no app email is possible (no addresses); a Bevy newsletter to "People with
    event ticket" for 31950 carries the app link (Bevy newsletters can't target a ticket type).
    Roles vs teams (agreed Nov 19): `guest` stays its own role (Day 2 only, fewer rights than
@@ -236,8 +241,9 @@ Tests: `supabase/tests/demo_world.sql`.
   decision — tell Brittany/Raj.
 - **Provider payment.** Proposed (Nov 30, to confirm with the team): app-first, Bevy as checkout
   only. Brittany's outreach links to `/provider`; the provider builds the listing, pays the listing
-  ticket in Bevy (directory $250; matching $1,200 early / $2,000 late) with the same email, and an
-  organizer confirms the matched payment and publishes (step 8d). Open: put provider tickets on a
+  ticket in Bevy (directory $250; matching $1,200 early / $2,000 late) with the same email; the
+  daily pull matches the payment (step 8b/d) and an organizer publishes. Paying before building the
+  listing also works (the ticket waits, listed in `/admin` → Listings). Open: put provider tickets on a
   separate hidden Bevy event (newsletter reaches only providers; add its id to `bevy_event_ids`);
   whether the Nov 16 "Google Form for provider details" is still needed.
 - **Bevy ticket confirmation email** is a system email only HQ can edit, for every chapter. Ask HQ

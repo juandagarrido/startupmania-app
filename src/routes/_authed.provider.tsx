@@ -20,9 +20,11 @@ import {
   type ProviderProfile,
   looksLikeUrl,
   myListingPaidQuery,
+  myPaymentEmailQuery,
   myProviderQuery,
   providerTicketUrlQuery,
   saveProvider,
+  setMyPaymentEmail,
 } from "@/lib/providers";
 import { cn } from "@/lib/utils";
 
@@ -89,8 +91,9 @@ function Status({ publishedAt }: { publishedAt: string | null }) {
 }
 
 /**
- * Unpublished listing: pay in Bevy. Bevy doesn't tell us who paid (emails are masked), so an
- * organizer matches the payment to this login's email; until then we show the pay link.
+ * Unpublished listing: pay in Bevy. Bevy masks emails, so the daily pull matches the payment to
+ * this login's email (clear cases on their own, the rest by an organizer); until then we show the
+ * pay link, plus a field for the email they paid with if it's a different one.
  */
 function PayStep({ personId, email }: { personId: string; email: string }) {
   const { data: paid, isPending } = useQuery(myListingPaidQuery(personId, email));
@@ -122,8 +125,106 @@ function PayStep({ personId, email }: { personId: string; email: string }) {
         ) : (
           <p className="text-sm text-muted-foreground">{copy.payNoLink}</p>
         )}
+        <OtherPaymentEmail personId={personId} />
       </div>
     </div>
+  );
+}
+
+/** "Paid with a different email?": saved per listing, matched for an organizer to confirm. */
+function OtherPaymentEmail({ personId }: { personId: string }) {
+  const queryClient = useQueryClient();
+  const { data: saved, isPending } = useQuery(myPaymentEmailQuery(personId));
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function save(email: string) {
+    setBusy(true);
+    setError(null);
+    const problem = await setMyPaymentEmail(email).catch(() => "other" as const);
+    setBusy(false);
+    if (problem) {
+      setError(problem === "invalid" ? copy.payOtherEmailInvalid : copy.payOtherEmailError);
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: myPaymentEmailQuery(personId).queryKey });
+    setOpen(false);
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim())) {
+      setError(copy.payOtherEmailInvalid);
+      return;
+    }
+    void save(value.trim());
+  }
+
+  if (isPending) return null;
+  if (saved && !open) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2 text-sm">
+        <span className="min-w-0 break-all text-muted-foreground">
+          {copy.payOtherEmailSaved(saved)}
+        </span>
+        <span className="flex gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              setValue(saved);
+              setOpen(true);
+            }}
+          >
+            {copy.payOtherEmailChange}
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => save("")}>
+            {copy.payOtherEmailRemove}
+          </Button>
+        </span>
+      </div>
+    );
+  }
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        onClick={() => setOpen(true)}
+      >
+        {copy.payOtherEmail}
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} className="space-y-2 border-t pt-2" noValidate>
+      <p className="text-sm text-muted-foreground">{copy.payOtherEmailHint}</p>
+      <Label htmlFor="payment-email" className="text-sm">
+        {copy.payOtherEmailLabel}
+      </Label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input
+          id="payment-email"
+          type="email"
+          autoComplete="email"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "payment-email-error" : undefined}
+        />
+        <Button type="submit" size="sm" disabled={busy} className="sm:self-center">
+          {copy.payOtherEmailSave}
+        </Button>
+      </div>
+      {error && (
+        <p id="payment-email-error" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

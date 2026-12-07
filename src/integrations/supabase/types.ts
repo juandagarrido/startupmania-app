@@ -498,6 +498,33 @@ export type Database = {
           },
         ];
       };
+      provider_payment_emails: {
+        Row: {
+          email: string;
+          provider_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+          provider_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          email?: string;
+          provider_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "provider_payment_emails_provider_id_fkey";
+            columns: ["provider_id"];
+            isOneToOne: true;
+            referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       provider_payments: {
         Row: {
           email: string;
@@ -764,6 +791,17 @@ export type Database = {
           unclaimed: number;
         }[];
       };
+      admin_bevy_unmatched_listings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          attendee_id: string;
+          kind: string;
+          masked_email: string;
+          registered_at: string;
+          ticket_name: string;
+          ticket_title: string;
+        }[];
+      };
       admin_claim_bevy_ticket: {
         Args: { p_person: string; p_role?: Database["portal"]["Enums"]["role"]; p_ticket: string };
         Returns: string;
@@ -857,6 +895,7 @@ export type Database = {
         };
         Returns: string;
       };
+      set_my_payment_email: { Args: { p_email: string }; Returns: undefined };
     };
     Enums: {
       entitlement_source: "airtable" | "bevy" | "manual" | "stripe";
