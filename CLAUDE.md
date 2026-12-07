@@ -159,7 +159,8 @@ Admin (minimum slice of ADM-01…04)
    **Verified Nov 30: Bevy never gives a chapter attendee emails.** The dashboard CSV and the Bevy
    connector both mask them (`a*****@cogo.now`): first letter, one `*` per hidden character, domain.
    So the step-7 CSV import (created people from emails) was dropped in migration
-   `20261201000000_bevy_tickets` (built Nov 30, **not yet applied to live**). Instead:
+   `20261201000000_bevy_tickets` (built Nov 30; applied to live Dec 7, recorded as `20261207162516`;
+   the daily pull task isn't scheduled yet). Instead:
    (a) **Daily pull** by a scheduled Claude task: Bevy connector → `get_event_attendees` for
    `portal.settings.bevy_event_ids` (`[31950]`, SM3 on the Chicago dashboard; search can't see it
    while unpublished) → Supabase connector → `portal_private.bevy_pull_start` /
