@@ -103,8 +103,8 @@ Admin (minimum slice of ADM-01…04)
    a red box when failing or stale (>26h); a failed nightly run emails every real organizer once a
    day (`syncAlertEmail` in `copy.ts`).
    Sign-in email: 6-digit code only (`{{ .Token }}`, no link), sent by Supabase through Resend SMTP
-   from `hello@mail.startupmania.org` (Resend domain verified Nov 11; free tier 100/day, auth limit
-   30/hour). Sign-in creates a login for any email; Airtable/entitlements decide access.
+   from `hello@mail.startupmania.org` (Resend domain verified Nov 11; free tier 100/day, shared by
+   every email; auth email limit raised 30 → 60/hour Dec 7, for launch rushes). Sign-in creates a login for any email; Airtable/entitlements decide access.
    Who-is-who at sign-in (agreed Oct 29): only Airtable/Bevy say what someone *is*. Applicants
    (now) and investors (v2 Airtable form) are looked up by email; attendees come from Bevy (daily
    pull + masked-email match an organizer confirms, step 8); providers self-select in onboarding
@@ -127,8 +127,9 @@ Admin (minimum slice of ADM-01…04)
    `/admin` (admins) or `select portal_private.set_provider_published('<id>', true)` in the SQL
    editor; sets `published_at` + grants `provider` (source `manual`, ref `provider:<id>`).
    Payment-agnostic ("Paid" = a confirmed Bevy listing ticket, step 8). Approval → `introductions` row (trigger; approvals are final, `decided_at`
-   stamped) → `expo-intro-emails` emails the provider (Reply-To founder), via pg_cron every 5 min
-   only while intros wait and `portal.settings.intro_emails_enabled` is on (**on**). 60/day cap.
+   stamped) → `expo-intro-emails` emails the provider (Reply-To founder) seconds later (trigger
+   `trg_send_intro_now` → pg_net, migration `20261207000000_intro_send_now`), with pg_cron every
+   5 min as the safety net, while `portal.settings.intro_emails_enabled` is on (**on**). 60/day cap.
    Secrets `RESEND_API_KEY` (own Resend key, separate from the Auth SMTP key) + `EMAIL_FROM` set.
    Setup: `supabase/functions/expo-intro-emails/README.md`.
 6. ~~Founder match inbox (approve/decline).~~ Live Nov 18 (PR #9); migration

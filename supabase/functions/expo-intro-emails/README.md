@@ -6,8 +6,10 @@ founder's name, email and startup, with Reply-To set to the founder. Copy: `intr
 `src/lib/copy.ts` (ends with "Created by Inciteful"). Rules and queue:
 `supabase/migrations/20261116180000_expo_providers.sql`, tests in `supabase/tests/expo_providers.sql`.
 
-How it runs: a pg_cron job (`expo-intro-emails`, every 5 minutes) calls this function only when an
-intro email is waiting **and** `intro_emails_enabled` is on. So nothing runs, and nothing is sent,
+How it runs: when a founder approves, a trigger on `portal.introductions` (`trg_send_intro_now`)
+calls this function right away through pg_net, after the approval commits. A pg_cron job
+(`expo-intro-emails`, every 5 minutes) is the safety net. Both only call it when an intro email is
+waiting **and** `intro_emails_enabled` is on. So nothing runs, and nothing is sent,
 until organizers switch it on. Approvals made while it's off are queued and go out once it's on.
 
 Limits: 25 per run, 60 per 24 hours (Resend free tier is 100/day and also carries sign-in codes).
