@@ -3,6 +3,9 @@ import { queryOptions } from "@tanstack/react-query";
 import type { Role } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
 
+/** Roles a Bevy ticket can give (the DB accepts the same set). */
+export const TICKET_ROLES: Role[] = ["attendee", "competing_founder", "guest", "judge", "investor"];
+
 /** Tickets someone can say they bought (the DB accepts the same set). */
 export const REQUEST_TICKETS: Role[] = ["attendee", "competing_founder", "guest"];
 

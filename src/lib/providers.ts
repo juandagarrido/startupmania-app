@@ -140,7 +140,7 @@ export type ProviderPayment = {
   importedAt: string;
 };
 
-/** Paid Expo listings recorded by the Bevy CSV import (admins only, through RLS). */
+/** Paid Expo listings, from confirmed Bevy tickets (admins read all, through RLS). */
 export const adminProviderPaymentsQuery = queryOptions({
   queryKey: ["admin_provider_payments"],
   queryFn: async (): Promise<ProviderPayment[]> => {
@@ -200,5 +200,55 @@ export const myIntroductionsQuery = (personId: string) =>
         startupDescription: r.startup_description ?? null,
         categories: r.categories,
       }));
+    },
+  });
+
+/** Bevy page for the Expo listing ticket (portal.settings.provider_ticket_url), or null. */
+export const providerTicketUrlQuery = queryOptions({
+  queryKey: ["provider_ticket_url"],
+  queryFn: async (): Promise<string | null> => {
+    const { data, error } = await supabase
+      .from("settings")
+      .select("value")
+      .eq("key", "provider_ticket_url")
+      .maybeSingle();
+    if (error) throw error;
+    return typeof data?.value === "string" ? data.value : null;
+  },
+});
+
+/** The email this provider says they paid with in Bevy, if any (RLS: own row only). */
+export const myPaymentEmailQuery = (personId: string) =>
+  queryOptions({
+    queryKey: ["my_payment_email", personId],
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from("provider_payment_emails")
+        .select("email")
+        .maybeSingle();
+      if (error) throw error;
+      return data?.email ?? null;
+    },
+  });
+
+/** Save (or with "" clear) the email this provider paid with. Matches through it wait for an organizer. */
+export async function setMyPaymentEmail(email: string) {
+  const { error } = await supabase.rpc("set_my_payment_email", { p_email: email });
+  if (!error) return null;
+  console.error(error);
+  return error.code === "22023" ? ("invalid" as const) : ("other" as const);
+}
+
+/** Has a Bevy listing payment been matched to this login's email? (RLS: own rows only.) */
+export const myListingPaidQuery = (personId: string, email: string) =>
+  queryOptions({
+    queryKey: ["my_listing_paid", personId],
+    queryFn: async (): Promise<boolean> => {
+      const { count, error } = await supabase
+        .from("provider_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("email", email); // organizers read every payment; keep it to this login's own
+      if (error) throw error;
+      return (count ?? 0) > 0;
     },
   });

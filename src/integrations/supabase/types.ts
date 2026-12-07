@@ -102,6 +102,76 @@ export type Database = {
           },
         ];
       };
+      bevy_tickets: {
+        Row: {
+          attendee_id: string;
+          claimed_actor: string | null;
+          claimed_at: string | null;
+          claimed_auto: boolean;
+          claimed_by: string | null;
+          event_id: number;
+          first_name: string | null;
+          first_seen_at: string;
+          gone_at: string | null;
+          last_name: string | null;
+          last_seen_at: string;
+          masked_email: string | null;
+          registered_at: string | null;
+          released_at: string | null;
+          ticket_title: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attendee_id: string;
+          claimed_actor?: string | null;
+          claimed_at?: string | null;
+          claimed_auto?: boolean;
+          claimed_by?: string | null;
+          event_id: number;
+          first_name?: string | null;
+          first_seen_at?: string;
+          gone_at?: string | null;
+          last_name?: string | null;
+          last_seen_at?: string;
+          masked_email?: string | null;
+          registered_at?: string | null;
+          released_at?: string | null;
+          ticket_title?: string | null;
+        };
+        Update: {
+          attendee_id?: string;
+          claimed_actor?: string | null;
+          claimed_at?: string | null;
+          claimed_auto?: boolean;
+          claimed_by?: string | null;
+          event_id?: number;
+          first_name?: string | null;
+          first_seen_at?: string;
+          gone_at?: string | null;
+          last_name?: string | null;
+          last_seen_at?: string;
+          masked_email?: string | null;
+          registered_at?: string | null;
+          released_at?: string | null;
+          ticket_title?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bevy_tickets_claimed_actor_fkey";
+            columns: ["claimed_actor"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bevy_tickets_claimed_by_fkey";
+            columns: ["claimed_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       entitlements: {
         Row: {
           granted_at: string;
@@ -428,6 +498,33 @@ export type Database = {
           },
         ];
       };
+      provider_payment_emails: {
+        Row: {
+          email: string;
+          provider_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+          provider_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          email?: string;
+          provider_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "provider_payment_emails_provider_id_fkey";
+            columns: ["provider_id"];
+            isOneToOne: true;
+            referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       provider_payments: {
         Row: {
           email: string;
@@ -665,6 +762,50 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_bevy_matches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          attendee_id: string;
+          kind: string;
+          masked_email: string;
+          name_match: boolean;
+          person_email: string;
+          person_id: string;
+          person_name: string;
+          provider_id: string;
+          registered_at: string;
+          request_id: string;
+          ticket_name: string;
+          ticket_title: string;
+          via: string;
+        }[];
+      };
+      admin_bevy_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          last_error: string;
+          last_run_at: string;
+          last_run_ok: boolean;
+          last_success_at: string;
+          tickets: number;
+          unclaimed: number;
+        }[];
+      };
+      admin_bevy_unmatched_listings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          attendee_id: string;
+          kind: string;
+          masked_email: string;
+          registered_at: string;
+          ticket_name: string;
+          ticket_title: string;
+        }[];
+      };
+      admin_claim_bevy_ticket: {
+        Args: { p_person: string; p_role?: Database["portal"]["Enums"]["role"]; p_ticket: string };
+        Returns: string;
+      };
       admin_decide_access_request: {
         Args: {
           p_approve: boolean;
@@ -677,7 +818,7 @@ export type Database = {
         Args: { p_person: string; p_role: Database["portal"]["Enums"]["role"] };
         Returns: string;
       };
-      admin_import_bevy: { Args: { p_rows: Json }; Returns: Json };
+      admin_release_bevy_ticket: { Args: { p_ticket: string }; Returns: undefined };
       admin_reset_demo: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_revoke_entitlement: { Args: { p_entitlement: string }; Returns: undefined };
       admin_set_expo_close: { Args: { p_at: string }; Returns: undefined };
@@ -689,6 +830,7 @@ export type Database = {
         Args: { p_provider: string; p_published: boolean };
         Returns: string;
       };
+      admin_set_provider_ticket_url: { Args: { p_url: string }; Returns: undefined };
       admin_sync_status: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -701,6 +843,7 @@ export type Database = {
         }[];
       };
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
+      claim_my_bevy_ticket: { Args: Record<PropertyKey, never>; Returns: number };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_introductions: {
         Args: Record<PropertyKey, never>;
@@ -752,6 +895,7 @@ export type Database = {
         };
         Returns: string;
       };
+      set_my_payment_email: { Args: { p_email: string }; Returns: undefined };
     };
     Enums: {
       entitlement_source: "airtable" | "bevy" | "manual" | "stripe";
