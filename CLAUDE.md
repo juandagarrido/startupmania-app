@@ -222,7 +222,7 @@ except an intro between two signed-in demo logins (end-to-end test; migration
 demo organizers can't set the close date or touch Bevy tickets (real world only). Only
 `portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins
 (sign in with the emailed code), two pairs in `portal_private.demo_logins` (migration
-`20261208000000_demo_login_pairs`, Dec 8) sharing the one demo world:
+`20261208000000_demo_login_pairs`, applied to live Dec 8, recorded as `20261208165543`) sharing the one demo world:
 slot 1 `juanda+demo@aldea.community` (Jordan Avery, founder + organizer) /
 `juanda+demo-provider@aldea.community` (Maya Okafor, Lakefront Legal); slot 2 (Brittany)
 `brittany+demo@incitefulapp.com` (Nina Patel, competing founder + organizer) /
@@ -232,7 +232,7 @@ the row, then reset (SQL in the migration header). Reset: `select portal_private
 SQL editor or the button in `/admin` → Expo (either demo organizer; rebuilds it for both pairs). **Any new cross-person policy
 or admin action must add `portal_private.in_my_world(...)` / `assert_my_world(...)`**; the
 `portal.admin_*` wrappers hold the world checks. Ad-hoc SQL analytics: add `where not is_demo`.
-Tests: `supabase/tests/demo_world.sql`.
+Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
 
 ## Hard constraints
 
