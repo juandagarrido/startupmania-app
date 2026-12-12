@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
+import { AboutYou } from "@/components/expo/about-you";
 import { ExpoPreferences } from "@/components/expo/expo-preferences";
 import { ProviderIntroductions } from "@/components/expo/provider-introductions";
 import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks/use-me";
 import { home } from "@/lib/copy";
-import { canSeeDirectory, isFounder } from "@/lib/expo";
+import { canMatch, canSeeDirectory, isFounder } from "@/lib/expo";
 import { myMatchesQuery } from "@/lib/matches";
 
 export const Route = createFileRoute("/_authed/home")({ component: Home });
@@ -15,13 +16,14 @@ function Home() {
   const { data: me } = useMe();
   if (!me?.person) return null; // the _authed layout shows "no access" instead
   const founder = isFounder(me.roles);
+  const matcher = canMatch(me.roles); // founders and attendees
 
   return (
     <div className="space-y-6">
       <section className="space-y-2">
         <h1 className="font-display text-2xl font-bold">{home.greeting(me.person.firstName)}</h1>
         <p className="text-sm text-muted-foreground">
-          {founder
+          {matcher
             ? home.intro
             : canSeeDirectory(me.roles)
               ? home.notFounder
@@ -31,9 +33,11 @@ function Home() {
         </p>
       </section>
 
-      {founder && <MatchesCard personId={me.person.id} />}
+      {matcher && <MatchesCard personId={me.person.id} />}
 
-      {founder && <ExpoPreferences personId={me.person.id} />}
+      {matcher && <AboutYou personId={me.person.id} />}
+
+      {matcher && <ExpoPreferences personId={me.person.id} founder={founder} />}
 
       {me.roles.includes("provider") && <ProviderIntroductions personId={me.person.id} />}
 

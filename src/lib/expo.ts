@@ -7,6 +7,13 @@ import { supabase } from "@/integrations/supabase/client";
 export const FOUNDER_ROLES: Role[] = ["applicant", "competing_founder"];
 export const isFounder = (roles: Role[]) => roles.some((r) => FOUNDER_ROLES.includes(r));
 
+/**
+ * Roles that can get matched and request introductions: founders, and attendees once they've
+ * answered "about you" (mirrors portal_private.expo_matchable).
+ */
+export const MATCH_ROLES: Role[] = [...FOUNDER_ROLES, "attendee"];
+export const canMatch = (roles: Role[]) => roles.some((r) => MATCH_ROLES.includes(r));
+
 /** Roles that may browse the directory (mirrors portal.can_browse_directory, minus the close date). */
 export const DIRECTORY_ROLES: Role[] = [
   "applicant",
@@ -44,21 +51,74 @@ export const expoOpenQuery = queryOptions({
   },
 });
 
-export type ExpoPrefs = { categories: string[]; optIn: boolean };
+export type ExpoPrefs = {
+  categories: string[];
+  optIn: boolean;
+  /** "About you": the line providers get in the intro email. Null until they've answered. */
+  oneLiner: string | null;
+  exploringIdea: boolean;
+  linkedinUrl: string | null;
+  /** Their startup's name, if they have one. */
+  startupName: string | null;
+  /** The startup came from their Airtable application: its name can't change here. */
+  startupFromApplication: boolean;
+};
 
 export const expoPrefsQuery = (personId: string) =>
   queryOptions({
     queryKey: ["expo_prefs", personId],
     queryFn: async (): Promise<ExpoPrefs> => {
-      const [cats, person] = await Promise.all([
+      const [cats, person, startups] = await Promise.all([
         supabase.from("person_categories").select("category").eq("person_id", personId),
-        supabase.from("people").select("expo_opt_in").eq("id", personId).single(),
+        supabase
+          .from("people")
+          .select("expo_opt_in, one_liner, exploring_idea, linkedin_url")
+          .eq("id", personId)
+          .single(),
+        supabase
+          .from("memberships")
+          .select("is_primary, created_at, organizations!inner(name, kind, airtable_record_id)")
+          .eq("person_id", personId)
+          .eq("organizations.kind", "startup"),
       ]);
       if (cats.error) throw cats.error;
       if (person.error) throw person.error;
-      return { categories: cats.data.map((c) => c.category), optIn: person.data.expo_opt_in };
+      if (startups.error) throw startups.error;
+      // Same pick as the database: the primary membership first, then the newest.
+      const startup = [...startups.data].sort(
+        (a, b) =>
+          Number(b.is_primary) - Number(a.is_primary) || b.created_at.localeCompare(a.created_at),
+      )[0]?.organizations;
+      return {
+        categories: cats.data.map((c) => c.category),
+        optIn: person.data.expo_opt_in,
+        oneLiner: person.data.one_liner ?? null,
+        exploringIdea: person.data.exploring_idea,
+        linkedinUrl: person.data.linkedin_url ?? null,
+        startupName: startup?.name ?? null,
+        startupFromApplication: Boolean(startup?.airtable_record_id),
+      };
     },
   });
+
+/** Save "about you". A null startup name means they're exploring an idea. */
+export async function saveAboutMe(
+  startupName: string | null,
+  oneLiner: string,
+  linkedinUrl: string | null,
+) {
+  const { error } = await supabase.rpc("save_about_me", {
+    // The generator types these as non-null; the function treats null/blank as "none".
+    p_startup_name: startupName as string,
+    p_one_liner: oneLiner,
+    p_linkedin_url: linkedinUrl as string,
+  });
+  if (error) {
+    console.error(error);
+    return error.code === "22023" && error.message.includes("web address") ? "badLink" : "other";
+  }
+  return null;
+}
 
 export async function setCategory(personId: string, slug: string, selected: boolean) {
   const { error } = selected
@@ -87,6 +147,8 @@ export type DirectoryProvider = {
   freeConsultation: string | null;
   proofPoints: string | null;
   categories: string[];
+  /** Matching-level listings take introduction requests; directory-level ones show their link. */
+  takesIntros: boolean;
 };
 
 /** Only http(s) links are rendered; provider-entered URLs are untrusted. */
@@ -108,7 +170,7 @@ export const directoryQuery = queryOptions({
     const { data, error } = await supabase
       .from("providers")
       .select(
-        "id, what_we_do, who_we_serve, link_url, offers_free_consultation, consultation_details, proof_points, organizations(name, website_url), provider_categories(category)",
+        "id, level, what_we_do, who_we_serve, link_url, offers_free_consultation, consultation_details, proof_points, organizations(name, website_url), provider_categories(category)",
       )
       .not("published_at", "is", null);
     if (error) throw error;
@@ -122,7 +184,26 @@ export const directoryQuery = queryOptions({
         freeConsultation: p.offers_free_consultation ? (p.consultation_details ?? "") : null,
         proofPoints: p.proof_points,
         categories: p.provider_categories.map((c) => c.category),
+        takesIntros: p.level === "matching",
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   },
 });
+
+/** Why an introduction request was refused, when the DB says so in a way worth showing. */
+export type RequestProblem = "notSetUp" | "unavailable" | "tooMany" | "closed" | "other";
+
+/**
+ * Ask for an introduction from the directory: the DB approves the founder–provider match (making
+ * it if needed), so the provider gets the same intro email as an approved match.
+ */
+export async function requestIntro(providerId: string): Promise<RequestProblem | null> {
+  const { error } = await supabase.rpc("request_intro", { p_provider: providerId });
+  if (!error) return null;
+  console.error(error);
+  if (error.code === "42501") return "notSetUp";
+  if (error.code === "22023") return "unavailable";
+  if (error.code === "54000") return "tooMany";
+  if (error.code === "55000") return "closed";
+  return "other";
+}

@@ -71,7 +71,8 @@ Services Expo (EXPO-01…17)
 - Branding line in match messages: **"Created by Inciteful"** (agreed with Brittany, Oct 19 —
   not "Powered by").
 - Flexible: recommendations (EXPO-13), suggest-a-provider leads (EXPO-14, build if time).
-- Deferred past v1 launch: attendee opt-in (EXPO-06, needs Bevy), six-month check-in (EXPO-17).
+- Attendee matching (EXPO-06) is built (Dec 12, see step 6). Deferred past v1 launch: six-month
+  check-in (EXPO-17).
 
 Admin (minimum slice of ADM-01…04)
 - See people, roles, payment source; grant/revoke entitlements manually; connect people ↔ orgs;
@@ -146,6 +147,20 @@ Admin (minimum slice of ADM-01…04)
    "Founders who want to meet you" card on `/home` for providers, via `portal.my_introductions()`
    (approved matches only: founder name, email, startup + description, categories; survives
    unpublish/close).
+   **Brittany's Dec 8 requests + her Expo flow (Dec 12, migration
+   `20261212000000_expo_requests_attendees`, not yet applied to live):** directory category chips
+   wrap with counts (categories nobody offers are hidden); `/matches` is tabs opening on "Waiting
+   for you". "Tell providers about you" on `/home` (founders + attendees): startup name or "just
+   exploring an idea", one-liner (≤200), optional LinkedIn/website, via `portal.save_about_me`
+   (`people.one_liner`/`exploring_idea`; a startup name is a `startup` org + primary membership;
+   Airtable startups can't be renamed there). Attendees are matchable once they've answered
+   (`expo_matchable`) and can pick categories. "Request introduction" on matching-level directory
+   cards (`portal.request_intro`: approves the pair's match, creating it if needed, so the same
+   intro email goes out; `matches.requested_at`; 5 per person per 24h; directory-level listings
+   take no requests: introductions are what the matching tier pays for). The intro email follows
+   Brittany's template (HTML + text in `copy.ts`): one-liner (else the start of the Airtable
+   description), "At Startup Mania" status, LinkedIn or website, footer "Created by Inciteful"
+   (her mock said "powered by").
 7. ~~Thin admin.~~ Live Nov 19 (PR #10); migration `20261119000000_thin_admin` applied to live
    Nov 19 (recorded as `20261119174348`). `/admin` tabs (organizers only; every write is a `portal.admin_*`
    wrapper around a security-definer in `portal_private` that checks admin, or no `auth.uid()` for

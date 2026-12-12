@@ -1,22 +1,38 @@
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { ExternalLink, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/hooks/use-me";
-import { directory, expo } from "@/lib/copy";
+import { directory, expo, matches as matchesCopy } from "@/lib/copy";
 import {
   type DirectoryProvider,
+  canMatch,
   canSeeDirectory,
   categoriesQuery,
   directoryQuery,
   expoOpenQuery,
   expoPrefsQuery,
   isFounder,
+  requestIntro,
 } from "@/lib/expo";
+import { type MatchStatus, myMatchesQuery } from "@/lib/matches";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/directory")({ component: Directory });
@@ -48,14 +64,27 @@ function Directory() {
 
 function ProviderList() {
   const { data: me } = useMe();
-  const founderId = me?.person && isFounder(me.roles) ? me.person.id : null;
+  // Founders and attendees: "My categories" and introduction requests.
+  const matcherId = me?.person && canMatch(me.roles) ? me.person.id : null;
+  const founder = Boolean(me && isFounder(me.roles));
   const { data: providers, isPending, isError } = useQuery(directoryQuery);
   const { data: categories = [] } = useQuery(categoriesQuery);
   const { data: prefs } = useQuery({
-    ...expoPrefsQuery(founderId ?? ""),
-    enabled: Boolean(founderId),
+    ...expoPrefsQuery(matcherId ?? ""),
+    enabled: Boolean(matcherId),
+  });
+  const { data: myMatches } = useQuery({
+    ...myMatchesQuery(matcherId ?? ""),
+    enabled: Boolean(matcherId),
   });
   const myCategories = prefs?.categories ?? [];
+  // Mirrors portal_private.expo_matchable: opted in, and attendees have answered "about you".
+  const needsAbout = Boolean(matcherId && prefs && !founder && !prefs.oneLiner);
+  const canRequest = Boolean(matcherId && prefs?.optIn && !needsAbout);
+  const statusByProvider = useMemo(
+    () => new Map((myMatches ?? []).map((m) => [m.providerId, m.status])),
+    [myMatches],
+  );
 
   const [filter, setFilter] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -84,14 +113,32 @@ function ProviderList() {
   }
   if (providers.length === 0) return <Notice>{directory.empty}</Notice>;
 
-  const chips: { key: string | null; label: string }[] = [
-    { key: null, label: directory.all },
-    ...(myCategories.length > 0 ? [{ key: MINE, label: directory.mine }] : []),
-    ...categories.map((c) => ({ key: c.slug, label: c.label })),
+  // Counts are over every listed provider (not the search), so they stay put while typing.
+  // Categories nobody offers yet are left out; one that's selected stays so it can be cleared.
+  const all = providers.length;
+  const mine = providers.filter((p) => p.categories.some((c) => myCategories.includes(c))).length;
+  const chips: { key: string | null; label: string; count: number }[] = [
+    { key: null, label: directory.all, count: all },
+    ...(myCategories.length > 0 ? [{ key: MINE, label: directory.mine, count: mine }] : []),
+    ...categories
+      .map((c) => ({
+        key: c.slug,
+        label: c.label,
+        count: providers.filter((p) => p.categories.includes(c.slug)).length,
+      }))
+      .filter((c) => c.count > 0 || c.key === filter),
   ];
 
   return (
     <div className="space-y-4">
+      {needsAbout && (
+        <p className="rounded-xl border bg-muted/50 p-4 text-sm text-muted-foreground">
+          {directory.setUpFirst}{" "}
+          <Link to="/home" className="whitespace-nowrap underline underline-offset-4">
+            {directory.setUpLink}
+          </Link>
+        </p>
+      )}
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -104,7 +151,7 @@ function ProviderList() {
         />
       </div>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={directory.filterLabel}>
         {chips.map((c) => (
           <button
             key={c.key ?? "all"}
@@ -118,7 +165,10 @@ function ProviderList() {
                 : "bg-background text-muted-foreground hover:text-foreground",
             )}
           >
-            {c.label}
+            {c.label}{" "}
+            <span className={filter === c.key ? "opacity-80" : "text-muted-foreground/70"}>
+              ({c.count})
+            </span>
           </button>
         ))}
       </div>
@@ -128,7 +178,16 @@ function ProviderList() {
       ) : (
         <ul className="space-y-3">
           {shown.map((p) => (
-            <ProviderCard key={p.id} provider={p} labels={labels} />
+            <ProviderCard
+              key={p.id}
+              provider={p}
+              labels={labels}
+              request={
+                canRequest && p.takesIntros && matcherId
+                  ? { personId: matcherId, status: statusByProvider.get(p.id) ?? null }
+                  : null
+              }
+            />
           ))}
         </ul>
       )}
@@ -139,9 +198,12 @@ function ProviderList() {
 function ProviderCard({
   provider: p,
   labels,
+  request,
 }: {
   provider: DirectoryProvider;
   labels: Map<string, string>;
+  /** Set when this viewer can ask this provider for an introduction. */
+  request: { personId: string; status: MatchStatus | null } | null;
 }) {
   return (
     <li className="space-y-3 rounded-xl border bg-card p-5">
@@ -196,7 +258,58 @@ function ProviderCard({
           </a>
         )}
       </div>
+      {request && (
+        <div className="flex justify-end border-t pt-3">
+          {request.status === "approved" ? (
+            <Badge variant="secondary">{directory.introduced}</Badge>
+          ) : (
+            <RequestIntroButton provider={p} personId={request.personId} />
+          )}
+        </div>
+      )}
     </li>
+  );
+}
+
+/** Asks first, like approving a match: the provider gets the founder's name and email (EXPO-12). */
+function RequestIntroButton({
+  provider,
+  personId,
+}: {
+  provider: DirectoryProvider;
+  personId: string;
+}) {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+
+  async function confirm() {
+    setBusy(true);
+    const problem = await requestIntro(provider.id).catch(() => "other" as const);
+    if (problem) toast.error(directory.requestErrors[problem]);
+    else toast.success(directory.requested(provider.name));
+    await queryClient.invalidateQueries(myMatchesQuery(personId));
+    if (problem === "closed") await queryClient.invalidateQueries(expoOpenQuery);
+    setBusy(false);
+  }
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" disabled={busy}>
+          {directory.requestIntro}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="w-[calc(100%-2rem)] rounded-xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{directory.requestConfirmTitle(provider.name)}</AlertDialogTitle>
+          <AlertDialogDescription>{expo.approveExpectations}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{matchesCopy.cancel}</AlertDialogCancel>
+          <AlertDialogAction onClick={confirm}>{directory.requestConfirm}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
