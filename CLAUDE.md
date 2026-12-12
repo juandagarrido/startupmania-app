@@ -147,7 +147,8 @@ Admin (minimum slice of ADM-01…04)
    (approved matches only: founder name, email, startup + description, categories; survives
    unpublish/close).
    **Brittany's Dec 8 requests + her Expo flow (Dec 12, migration
-   `20261212000000_expo_requests_attendees`, not yet applied to live):** directory category chips
+   `20261212000000_expo_requests_attendees`, applied to live Dec 12, recorded as `20261212225352`;
+   `expo-intro-emails` v4 deployed Dec 12):** directory category chips
    wrap with counts (categories nobody offers are hidden); `/matches` is tabs opening on "Waiting
    for you". "Tell providers about you" on `/home` (founders + attendees): startup name or "just
    exploring an idea", one-liner (≤200), optional LinkedIn/website, via `portal.save_about_me`
