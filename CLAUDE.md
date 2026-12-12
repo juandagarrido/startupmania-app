@@ -220,13 +220,19 @@ logins never see real people. Matching never crosses worlds; no email is queued 
 except an intro between two signed-in demo logins (end-to-end test; migration
 `20261130200000_demo_login_intro_emails`, recorded as `20261130162252`);
 demo organizers can't set the close date or touch Bevy tickets (real world only). Only
-`portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins:
-`juanda+demo@aldea.community` (founder + organizer) and `juanda+demo-provider@aldea.community`
-(provider), signing in with the emailed code. Reset: `select portal_private.reset_demo();` in the
-SQL editor or the button in `/admin` → Expo (demo organizer only). **Any new cross-person policy
+`portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins
+(sign in with the emailed code), two pairs in `portal_private.demo_logins` (migration
+`20261208000000_demo_login_pairs`, applied to live Dec 8, recorded as `20261208165543`) sharing the one demo world:
+slot 1 `juanda+demo@aldea.community` (Jordan Avery, founder + organizer) /
+`juanda+demo-provider@aldea.community` (Maya Okafor, Lakefront Legal); slot 2 (Brittany)
+`brittany+demo@incitefulapp.com` (Nina Patel, competing founder + organizer) /
+`brittany+demo-provider@incitefulapp.com` (Daniel Reyes, Ledgerline CPAs). Each founder login
+matches its own slot's listing, so approving it emails that provider login. Change a pair: upsert
+the row, then reset (SQL in the migration header). Reset: `select portal_private.reset_demo();` in the
+SQL editor or the button in `/admin` → Expo (either demo organizer; rebuilds it for both pairs). **Any new cross-person policy
 or admin action must add `portal_private.in_my_world(...)` / `assert_my_world(...)`**; the
 `portal.admin_*` wrappers hold the world checks. Ad-hoc SQL analytics: add `where not is_demo`.
-Tests: `supabase/tests/demo_world.sql`.
+Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
 
 ## Hard constraints
 
