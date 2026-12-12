@@ -1,18 +1,20 @@
-// Build step 5 (EXPO-11): email each provider an introduction when a founder approves a match.
+// Build step 5 (EXPO-11): email each provider an introduction when a founder approves a match
+// or requests one from the directory (Brittany's template, Dec 12: HTML + plain-text versions).
 //
 // Approving a match (status → approved) inserts a portal.introductions row in the database
 // (trigger). A pg_cron job calls this function every 5 minutes, but only while an intro email is
 // waiting and organizers have switched `intro_emails_enabled` on (see
 // supabase/migrations/20261116180000_expo_providers.sql). This sends the waiting ones through
 // Resend and records each attempt; failures are retried up to 5 times, 10 minutes apart.
-// At most 60 intro emails per 24 hours (Resend free tier: 100/day, shared with sign-in codes).
+// At most portal.settings.intro_emails_daily_cap intro emails per 24 hours (default 60: Resend's
+// free tier is 100/day, shared with sign-in codes; raise it once the account is on Pro).
 //
 // Called only by pg_cron, with the shared secret (x-sync-secret: SYNC_SECRET — the same one the
 // airtable-sync function uses; Supabase function secrets are project-wide). Deploy with JWT
 // verification off. Secrets: SYNC_SECRET, RESEND_API_KEY, EMAIL_FROM. SUPABASE_DB_URL is provided.
 
 import postgres from "npm:postgres@3.4.5";
-import { introEmail } from "../../../src/lib/copy.ts";
+import { type IntroStatus, introEmail } from "../../../src/lib/copy.ts";
 
 const EMAILS_PER_RUN = 25;
 // Overridable only for local testing against a mock; production uses Resend.
@@ -28,6 +30,10 @@ type PendingIntro = {
   founder_email: string;
   startup_name: string | null;
   category_labels: string[];
+  founder_one_liner: string | null;
+  founder_status: IntroStatus;
+  founder_link: string | null;
+  requested: boolean;
 };
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
@@ -66,6 +72,10 @@ async function sendPending() {
       founderEmail: p.founder_email,
       startupName: p.startup_name,
       categoryLabels: p.category_labels,
+      oneLiner: p.founder_one_liner,
+      status: p.founder_status,
+      link: p.founder_link,
+      requested: p.requested,
     };
     let emailId: string | null = null;
     let error: string | null = null;
@@ -84,6 +94,7 @@ async function sendPending() {
           reply_to: p.founder_email,
           subject: introEmail.subject(intro),
           text: introEmail.body(intro),
+          html: introEmail.html(intro),
         }),
       });
       if (res.ok) emailId = ((await res.json()) as { id: string }).id;

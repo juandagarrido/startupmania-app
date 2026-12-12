@@ -253,6 +253,7 @@ export type Database = {
           id: string;
           person_id: string;
           provider_id: string;
+          requested_at: string | null;
           status: Database["portal"]["Enums"]["match_status"];
         };
         ComputedFields: never;
@@ -263,6 +264,7 @@ export type Database = {
           id?: string;
           person_id: string;
           provider_id: string;
+          requested_at?: string | null;
           status?: Database["portal"]["Enums"]["match_status"];
         };
         Update: {
@@ -272,6 +274,7 @@ export type Database = {
           id?: string;
           person_id?: string;
           provider_id?: string;
+          requested_at?: string | null;
           status?: Database["portal"]["Enums"]["match_status"];
         };
         Relationships: [
@@ -393,12 +396,14 @@ export type Database = {
           auth_user_id: string | null;
           created_at: string;
           email: string;
+          exploring_idea: boolean;
           expo_opt_in: boolean;
           first_name: string | null;
           id: string;
           is_demo: boolean;
           last_name: string | null;
           linkedin_url: string | null;
+          one_liner: string | null;
           phone: string | null;
           updated_at: string;
         };
@@ -408,12 +413,14 @@ export type Database = {
           auth_user_id?: string | null;
           created_at?: string;
           email: string;
+          exploring_idea?: boolean;
           expo_opt_in?: boolean;
           first_name?: string | null;
           id?: string;
           is_demo?: boolean;
           last_name?: string | null;
           linkedin_url?: string | null;
+          one_liner?: string | null;
           phone?: string | null;
           updated_at?: string;
         };
@@ -422,12 +429,14 @@ export type Database = {
           auth_user_id?: string | null;
           created_at?: string;
           email?: string;
+          exploring_idea?: boolean;
           expo_opt_in?: boolean;
           first_name?: string | null;
           id?: string;
           is_demo?: boolean;
           last_name?: string | null;
           linkedin_url?: string | null;
+          one_liner?: string | null;
           phone?: string | null;
           updated_at?: string;
         };
@@ -877,6 +886,11 @@ export type Database = {
           what_we_do: string;
           who_we_serve: string;
         }[];
+      };
+      request_intro: { Args: { p_provider: string }; Returns: string };
+      save_about_me: {
+        Args: { p_linkedin_url: string; p_one_liner: string; p_startup_name: string };
+        Returns: undefined;
       };
       save_provider_profile: {
         Args: {

@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { expoPrefs } from "@/lib/copy";
+import { aboutYou, expoPrefs } from "@/lib/copy";
 import {
   type ExpoPrefs,
   categoriesQuery,
@@ -16,11 +16,12 @@ import {
 } from "@/lib/expo";
 
 /**
- * Category picker + matching opt-in for founders (applicant / competing_founder).
+ * Category picker + matching opt-in for founders (applicant / competing_founder) and attendees
+ * (who match once they've answered "about you").
  * Each change saves immediately; matching runs in the DB (triggers on person_categories and
  * people.expo_opt_in). Removing a category keeps pending matches (EXPO-09).
  */
-export function ExpoPreferences({ personId }: { personId: string }) {
+export function ExpoPreferences({ personId, founder }: { personId: string; founder: boolean }) {
   const queryClient = useQueryClient();
   const prefsQuery = expoPrefsQuery(personId);
   const { data: categories } = useQuery(categoriesQuery);
@@ -99,9 +100,11 @@ export function ExpoPreferences({ personId }: { personId: string }) {
               <p className="text-xs text-muted-foreground">
                 {!prefs.optIn
                   ? expoPrefs.optInOff
-                  : prefs.categories.length === 0
-                    ? expoPrefs.noCategories
-                    : expoPrefs.optInOn}
+                  : !founder && !prefs.oneLiner
+                    ? aboutYou.answerFirst
+                    : prefs.categories.length === 0
+                      ? expoPrefs.noCategories
+                      : expoPrefs.optInOn}
               </p>
             </div>
           )}

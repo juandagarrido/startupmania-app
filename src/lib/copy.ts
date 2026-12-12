@@ -186,6 +186,28 @@ export const expoPrefs = {
   closed: "Expo matching is closed for this year.",
 };
 
+// DRAFT — "about you" on /home (founders and attendees). Goes into the intro email providers get.
+export const aboutYou = {
+  title: "Tell providers about you",
+  body: "Providers see this only when you approve a match or ask for an introduction.",
+  startupLabel: "Startup name",
+  fromApplication: "From your application",
+  exploringLabel: "I'm just exploring an idea",
+  oneLinerLabel: (exploring: boolean) =>
+    exploring ? "One line about your idea" : "One line about your startup",
+  oneLinerPlaceholder: (exploring: boolean) =>
+    exploring
+      ? "e.g. Exploring a delivery service for local bakeries"
+      : "e.g. Payroll software for small restaurants",
+  linkLabel: "LinkedIn or website (optional)",
+  save: "Save",
+  saved: "Saved.",
+  saveError: "Couldn't save. Try again.",
+  badLink: "Enter a web address, like linkedin.com/in/you.",
+  // Attendees match only once they've answered.
+  answerFirst: "Answer “Tell providers about you” to start getting matches.",
+};
+
 // DRAFT — /directory.
 export const directory = {
   title: "Services Expo directory",
@@ -193,6 +215,7 @@ export const directory = {
   search: "Search providers",
   all: "All",
   mine: "My categories",
+  filterLabel: "Filter by category",
   freeConsultation: "Free consultation",
   whoWeServe: "Who they serve",
   proofPoints: "Track record",
@@ -200,6 +223,21 @@ export const directory = {
   empty: "Providers are joining now. Check back soon.",
   noResults: "No providers match. Try another category or search.",
   noAccess: "The directory is open to applicants, attendees and providers.",
+  // DRAFT — requesting an introduction (any listing). The confirm step shows
+  // expo.approveExpectations.
+  requestIntro: "Request introduction",
+  introduced: "Introduced",
+  requestConfirmTitle: (name: string) => `Ask ${name} for an introduction?`,
+  requestConfirm: "Send my details",
+  requested: (name: string) => `Introducing you to ${name}.`,
+  requestErrors: {
+    notSetUp: "Tell providers about you on your home page first.",
+    unavailable: "This provider isn't taking introductions right now.",
+    closed: "Expo matching is closed.",
+    other: "That didn't work. Try again.",
+  },
+  setUpFirst: "To request introductions, tell providers about you first.",
+  setUpLink: "Go to your home page",
   loadError: "Couldn't load the directory. Refresh to try again.",
 };
 
@@ -211,6 +249,9 @@ export const matches = {
   pending: "Waiting for you",
   introduced: "Introduced",
   declined: "Declined",
+  noneWaiting: "Nothing waiting for you right now.",
+  noneIntroduced: "No introductions yet.",
+  noneDeclined: "Nothing declined.",
   matchedOn: "Matched on",
   introducedOn: (date: string) => `Introduced ${date}`,
   introducedBody: "We shared your name and email. They'll reach out.",
@@ -232,7 +273,7 @@ export const matches = {
   editCategories: "Edit your categories",
   closed: "Expo matching is closed. Your introductions stay here.",
   closedEmpty: "Expo matching is closed.",
-  notFounder: "Matches are for Startup Mania applicants.",
+  notFounder: "Matches are for Startup Mania applicants and attendees.",
   loadError: "Couldn't load your matches. Refresh to try again.",
 };
 
@@ -499,29 +540,120 @@ export type IntroEmail = {
   startupName: string | null;
   /** Every category the match was made on, in display order (at least one). */
   categoryLabels: string[];
+  /** Their one-liner (or the start of their application's description). */
+  oneLiner: string | null;
+  status: IntroStatus;
+  /** LinkedIn, else their startup's website. */
+  link: string | null;
+  /** They asked from the directory, rather than approving a match. */
+  requested: boolean;
 };
-/** "A" · "A" and "B" · "A", "B" and "C" */
-const quotedList = (items: string[]) => {
-  const q = items.map((i) => `"${i}"`);
-  return q.length <= 1 ? (q[0] ?? "") : `${q.slice(0, -1).join(", ")} and ${q[q.length - 1]}`;
+export type IntroStatus = "competing" | "applicant" | "attending" | "exploring";
+
+// DRAFT — Brittany's template (Dec 12). Her footer said "powered by"; we agreed "Created by"
+// (Oct 19), so it says that.
+const introStatus: Record<IntroStatus, string> = {
+  competing: "Competing in the bracket",
+  applicant: "Applied to compete",
+  attending: "Attending",
+  exploring: "Exploring an idea",
 };
+const introText = {
+  eyebrow: "New connection · Services Expo",
+  headline: (i: IntroEmail) =>
+    `${i.founderName}${i.startupName ? ` from ${i.startupName}` : ""} would like to connect with you.`,
+  greeting: (i: IntroEmail) =>
+    `Hi${i.providerFirstName ? ` ${i.providerFirstName}` : ""}, a founder in the Startup Mania ` +
+    `community ${i.requested ? "asked for an introduction" : "said yes to an introduction"}. ` +
+    "Here's who they are.",
+  about: "About them",
+  helpWith: "Looking for help with",
+  atEvent: "At Startup Mania",
+  reach: "How to reach them",
+  nextStep: (i: IntroEmail) =>
+    `They've ${i.requested ? "asked" : "said yes"} to hear from you, so the next step is yours. ` +
+    "We recommend reaching out soon, while they're still looking for help. A short, personal " +
+    "note works best, along with your free consultation if you offer one.",
+  thanks: "Thanks for supporting Startup Mania founders,",
+  signature: "The Startup Mania team",
+  credit: `Services Expo matching: ${brand.matchCredit}. Want to reach clients beyond Startup Mania?`,
+  creditLink: "Learn more at inciteful.coach/startupmania",
+  creditUrl: "https://inciteful.coach/startupmania",
+  event: "Startup Mania 3 · March 23–25, 2027 · Chicago",
+};
+
+const esc = (v: string) =>
+  v
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+/** Only http(s) links become links; anything else is shown as text. */
+const httpUrl = (v: string | null) => (v && /^https?:\/\//i.test(v) ? v : null);
+
 export const introEmail = {
   subject: (i: IntroEmail) =>
-    `Startup Mania intro: ${i.founderName}${i.startupName ? ` (${i.startupName})` : ""}`,
+    `New connection: ${i.founderName}${i.startupName ? ` from ${i.startupName}` : ""}`,
   body: (i: IntroEmail) =>
     [
-      `Hi${i.providerFirstName ? ` ${i.providerFirstName}` : ""},`,
+      introText.eyebrow,
       "",
-      `${i.founderName}${i.startupName ? ` of ${i.startupName}` : ""} approved an introduction ` +
-        `to ${i.businessName} for help with ${quotedList(i.categoryLabels)}.`,
+      introText.headline(i),
       "",
-      `Name: ${i.founderName}`,
-      `Email: ${i.founderEmail}`,
-      ...(i.startupName ? [`Startup: ${i.startupName}`] : []),
+      introText.greeting(i),
       "",
-      "Reply to reach them directly. Following up is up to you.",
+      ...(i.oneLiner ? [`${introText.about}: ${i.oneLiner}`] : []),
+      `${introText.helpWith}: ${i.categoryLabels.join(", ")}`,
+      `${introText.atEvent}: ${introStatus[i.status]}`,
       "",
-      "Startup Grind Chicago",
-      brand.matchCredit,
+      `${introText.reach}:`,
+      i.founderEmail,
+      ...(i.link ? [i.link] : []),
+      "",
+      introText.nextStep(i),
+      "",
+      introText.thanks,
+      introText.signature,
+      "",
+      "--",
+      `${introText.credit} ${introText.creditUrl}`,
+      introText.event,
     ].join("\n"),
+  /** The same email as HTML (inline styles, tables: what email clients render reliably). */
+  html: (i: IntroEmail) => {
+    const ink = "#0f172a";
+    const muted = "#64748b";
+    const coral = "#e8342f";
+    const font = "font-family:Inter,Helvetica,Arial,sans-serif;";
+    const row = (label: string, value: string) =>
+      `<tr><td style="${font}padding:12px 16px 12px 0;border-top:1px solid #e5e7eb;color:${muted};font-size:14px;width:38%;vertical-align:top">${esc(label)}</td>` +
+      `<td style="${font}padding:12px 0;border-top:1px solid #e5e7eb;color:${ink};font-size:15px;vertical-align:top">${esc(value)}</td></tr>`;
+    const link = httpUrl(i.link);
+    const linkHtml = i.link
+      ? `<div style="margin-top:6px">${link ? `<a href="${esc(link)}" style="color:${ink}">${esc(i.link)}</a>` : esc(i.link)}</div>`
+      : "";
+    return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#efefef">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efefef"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<tr><td align="center" style="padding-bottom:24px;${font}font-size:28px;font-weight:800;letter-spacing:-0.5px;color:${ink}">STARTUP <span style="color:#5aa9f0">MANIA</span></td></tr>
+<tr><td style="background:#ffffff;border-radius:8px;padding:40px 44px">
+<div style="${font}font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${coral}">${esc(introText.eyebrow)}</div>
+<h1 style="${font}margin:12px 0 20px;font-size:28px;line-height:1.25;color:${ink}">${esc(introText.headline(i))}</h1>
+<p style="${font}margin:0 0 24px;font-size:16px;line-height:1.55;color:#334155">${esc(introText.greeting(i))}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #e5e7eb">
+${i.oneLiner ? row(introText.about, i.oneLiner) : ""}${row(introText.helpWith, i.categoryLabels.join(", "))}${row(introText.atEvent, introStatus[i.status])}
+</table>
+<div style="${font}margin:24px 0;padding:18px 22px;background:#f5f5f5;border-radius:8px;font-size:15px;color:${ink}">
+<div style="font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${muted};margin-bottom:8px">${esc(introText.reach)}</div>
+<div><a href="mailto:${esc(i.founderEmail)}" style="color:${ink}">${esc(i.founderEmail)}</a></div>${linkHtml}
+</div>
+<p style="${font}margin:0 0 20px;font-size:16px;line-height:1.55;color:#334155">${esc(introText.nextStep(i))}</p>
+<p style="${font}margin:0;font-size:16px;line-height:1.55;color:#334155">${esc(introText.thanks)}<br>${esc(introText.signature)}</p>
+</td></tr>
+<tr><td align="center" style="${font}padding:24px 16px 0;font-size:13px;line-height:1.6;color:${muted}">${esc(introText.credit)}<br><a href="${introText.creditUrl}" style="color:${coral};text-decoration:none">${esc(introText.creditLink)}</a></td></tr>
+<tr><td align="center" style="${font}padding:12px 16px 0;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${muted}">${esc(introText.event)}</td></tr>
+</table></td></tr></table></body></html>`;
+  },
 };

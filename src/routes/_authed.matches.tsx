@@ -18,17 +18,19 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
 import { directory, expo, matches as copy } from "@/lib/copy";
-import { categoriesQuery, expoOpenQuery, expoPrefsQuery, isFounder } from "@/lib/expo";
+import { canMatch, categoriesQuery, expoOpenQuery, expoPrefsQuery, isFounder } from "@/lib/expo";
 import { type InboxMatch, type MatchStatus, decideMatch, myMatchesQuery } from "@/lib/matches";
 
 export const Route = createFileRoute("/_authed/matches")({ component: MatchesPage });
 
-/** EXPO-10/11: the founder approves or declines each provider match. */
+/** EXPO-10/11: founders and attendees approve or decline each provider match. */
 function MatchesPage() {
   const { data: me } = useMe();
-  const personId = me?.person && isFounder(me.roles) ? me.person.id : null;
+  const personId = me?.person && canMatch(me.roles) ? me.person.id : null;
+  const founder = Boolean(me && isFounder(me.roles));
 
   return (
     <div className="space-y-6">
@@ -36,18 +38,22 @@ function MatchesPage() {
         <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
         {personId && <p className="text-sm text-muted-foreground">{copy.intro}</p>}
       </header>
-      {personId ? <Inbox personId={personId} /> : <Notice>{copy.notFounder}</Notice>}
+      {personId ? (
+        <Inbox personId={personId} founder={founder} />
+      ) : (
+        <Notice>{copy.notFounder}</Notice>
+      )}
     </div>
   );
 }
 
-const SECTIONS: { status: MatchStatus; title: string }[] = [
-  { status: "pending", title: copy.pending },
-  { status: "approved", title: copy.introduced },
-  { status: "declined", title: copy.declined },
+const SECTIONS: { status: MatchStatus; title: string; empty: string }[] = [
+  { status: "pending", title: copy.pending, empty: copy.noneWaiting },
+  { status: "approved", title: copy.introduced, empty: copy.noneIntroduced },
+  { status: "declined", title: copy.declined, empty: copy.noneDeclined },
 ];
 
-function Inbox({ personId }: { personId: string }) {
+function Inbox({ personId, founder }: { personId: string; founder: boolean }) {
   const { data: rows, isPending, isError } = useQuery(myMatchesQuery(personId));
   const { data: open = true } = useQuery(expoOpenQuery);
   const { data: prefs } = useQuery(expoPrefsQuery(personId));
@@ -67,7 +73,8 @@ function Inbox({ personId }: { personId: string }) {
 
   if (rows.length === 0) {
     if (!open) return <Notice>{copy.closedEmpty}</Notice>;
-    const needsPrefs = prefs && (!prefs.optIn || prefs.categories.length === 0);
+    const needsPrefs =
+      prefs && (!prefs.optIn || prefs.categories.length === 0 || (!founder && !prefs.oneLiner));
     return (
       <Notice>
         {needsPrefs ? copy.emptyNoPrefs : copy.empty}{" "}
@@ -85,34 +92,41 @@ function Inbox({ personId }: { personId: string }) {
           {copy.closed}
         </p>
       )}
-      {SECTIONS.map(({ status, title }) => {
-        const list = rows.filter((m) => m.status === status);
-        if (list.length === 0) return null;
-        return (
-          <section key={status} className="space-y-3" aria-labelledby={`section-${status}`}>
-            <h2
-              id={`section-${status}`}
-              className="flex items-center gap-2 font-display text-lg font-semibold"
-            >
+      {/* Opens on "Waiting for you"; introduced and declined stay a tap away (Brittany, Dec 8). */}
+      <Tabs defaultValue="pending">
+        <TabsList className="w-full">
+          {SECTIONS.map(({ status, title }) => (
+            <TabsTrigger key={status} value={status} className="flex-1 gap-1.5 px-2">
               {title}
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                {list.length}
+              <span className="text-xs text-muted-foreground">
+                {rows.filter((m) => m.status === status).length}
               </span>
-            </h2>
-            <ul className="space-y-3">
-              {list.map((m) => (
-                <MatchCard
-                  key={m.id}
-                  match={m}
-                  personId={personId}
-                  open={open}
-                  categoryLabels={m.categories.map((c) => labels.get(c) ?? c)}
-                />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {SECTIONS.map(({ status, empty }) => {
+          const list = rows.filter((m) => m.status === status);
+          return (
+            <TabsContent key={status} value={status} className="mt-4">
+              {list.length === 0 ? (
+                <Notice>{empty}</Notice>
+              ) : (
+                <ul className="space-y-3">
+                  {list.map((m) => (
+                    <MatchCard
+                      key={m.id}
+                      match={m}
+                      personId={personId}
+                      open={open}
+                      categoryLabels={m.categories.map((c) => labels.get(c) ?? c)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </TabsContent>
+          );
+        })}
+      </Tabs>
     </div>
   );
 }
@@ -148,7 +162,7 @@ function MatchCard({
   return (
     <li className="space-y-3 rounded-xl border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-lg font-semibold leading-tight">{m.providerName}</h3>
+        <h2 className="font-display text-lg font-semibold leading-tight">{m.providerName}</h2>
         {m.freeConsultation !== null && (
           <Badge variant="secondary" className="shrink-0 text-coral-deep">
             {directory.freeConsultation}

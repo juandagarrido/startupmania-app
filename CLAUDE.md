@@ -71,13 +71,14 @@ Services Expo (EXPO-01…17)
 - Branding line in match messages: **"Created by Inciteful"** (agreed with Brittany, Oct 19 —
   not "Powered by").
 - Flexible: recommendations (EXPO-13), suggest-a-provider leads (EXPO-14, build if time).
-- Deferred past v1 launch: attendee opt-in (EXPO-06, needs Bevy), six-month check-in (EXPO-17).
+- Attendee matching (EXPO-06) is built (Dec 12, see step 6). Deferred past v1 launch: six-month
+  check-in (EXPO-17).
 
 Admin (minimum slice of ADM-01…04)
 - See people, roles, payment source; grant/revoke entitlements manually; connect people ↔ orgs;
   set `expo_match_close_at`; list providers with zero matches; list provider suggestions.
 - Admin = `admin` entitlement for now. Configurable roles (ADM-01) later. First admin: Juanda
-  (`juanda@aldea.community`, `manual`, granted Nov 12).
+  (`manual`, granted Nov 12). Who holds what: `/admin` → People.
 
 ## Build order
 
@@ -94,11 +95,10 @@ Admin (minimum slice of ADM-01…04)
    secrets `RESEND_API_KEY` + `EMAIL_FROM` before turning on). Setup:
    `supabase/functions/airtable-sync/README.md`.
    **Outage Nov 21?–30, resolved Nov 30:** the sync failed with Airtable 403 because
-   `AIRTABLE_PAT` is Juanda's personal token and Rob had removed Juanda's collaborator access to
-   the Applications base (a PAT acts as its creator). Rob re-added Juanda read-only; the catch-up
-   run added 9 missed applicants (32 total). Accepted risk: the token stays Juanda's (Rob prefers
-   not to make one), so removing Juanda's access breaks the sync again; the alert below catches
-   it within a day. Sync health (migration `20261130300000_sync_health`): every nightly run and failed
+   `AIRTABLE_PAT` is Juanda's personal token (a PAT acts as its creator) and his access to the
+   Applications base had been removed. Restored read-only; the catch-up run added 9 missed
+   applicants. Accepted risk: the token stays Juanda's, so losing his access to the base breaks
+   the sync again; the alert below catches it within a day. Sync health (migration `20261130300000_sync_health`): every nightly run and failed
    sign-in lookup is logged in `portal_private.sync_runs`; `/admin` → People shows the last run, or
    a red box when failing or stale (>26h); a failed nightly run emails every real organizer once a
    day (`syncAlertEmail` in `copy.ts`).
@@ -146,6 +146,23 @@ Admin (minimum slice of ADM-01…04)
    "Founders who want to meet you" card on `/home` for providers, via `portal.my_introductions()`
    (approved matches only: founder name, email, startup + description, categories; survives
    unpublish/close).
+   **Brittany's Dec 8 requests + her Expo flow (Dec 12, migration
+   `20261212000000_expo_requests_attendees`, applied to live Dec 12, recorded as `20261212225352`;
+   `expo-intro-emails` v4 deployed Dec 12):** directory category chips
+   wrap with counts (categories nobody offers are hidden); `/matches` is tabs opening on "Waiting
+   for you". "Tell providers about you" on `/home` (founders + attendees): startup name or "just
+   exploring an idea", one-liner (≤200), optional LinkedIn/website, via `portal.save_about_me`
+   (`people.one_liner`/`exploring_idea`; a startup name is a `startup` org + primary membership;
+   Airtable startups can't be renamed there). Attendees are matchable once they've answered
+   (`expo_matchable`) and can pick categories. "Request introduction" on every directory card
+   (`portal.request_intro`: approves the pair's match, creating it if needed, so the same intro
+   email goes out; `matches.requested_at`). Tiers (Brittany, Dec 9): directory $250 = founders
+   find you and ask; matching $1,200/$2,000 = also auto-matched into every relevant founder's
+   inbox. Intro email cap is `portal.settings.intro_emails_daily_cap` (60; raise once Resend is
+   on Pro, decided Dec 12 for a couple of months). The intro email follows
+   Brittany's template (HTML + text in `copy.ts`): one-liner (else the start of the Airtable
+   description), "At Startup Mania" status, LinkedIn or website, footer "Created by Inciteful"
+   (her mock said "powered by").
 7. ~~Thin admin.~~ Live Nov 19 (PR #10); migration `20261119000000_thin_admin` applied to live
    Nov 19 (recorded as `20261119174348`). `/admin` tabs (organizers only; every write is a `portal.admin_*`
    wrapper around a security-definer in `portal_private` that checks admin, or no `auth.uid()` for
@@ -158,7 +175,7 @@ Admin (minimum slice of ADM-01…04)
    Guests and other roles without app features yet see a holding line on `/home`.
 8. ~~Bevy~~, without the API (decided Nov 19: no API key coming; only HQ issues them).
    **Verified Nov 30: Bevy never gives a chapter attendee emails.** The dashboard CSV and the Bevy
-   connector both mask them (`a*****@cogo.now`): first letter, one `*` per hidden character, domain.
+   connector both mask them (`a*****@example.com`): first letter, one `*` per hidden character, domain.
    So the step-7 CSV import (created people from emails) was dropped in migration
    `20261201000000_bevy_tickets` (built Nov 30; applied to live Dec 7, recorded as `20261207162516`;
    first pull by hand Dec 7: 13 rows, all hosts/speakers with no ticket type). Instead:
@@ -223,10 +240,10 @@ demo organizers can't set the close date or touch Bevy tickets (real world only)
 `portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins
 (sign in with the emailed code), two pairs in `portal_private.demo_logins` (migration
 `20261208000000_demo_login_pairs`, applied to live Dec 8, recorded as `20261208165543`) sharing the one demo world:
-slot 1 `juanda+demo@aldea.community` (Jordan Avery, founder + organizer) /
-`juanda+demo-provider@aldea.community` (Maya Okafor, Lakefront Legal); slot 2 (Brittany)
-`brittany+demo@incitefulapp.com` (Nina Patel, competing founder + organizer) /
-`brittany+demo-provider@incitefulapp.com` (Daniel Reyes, Ledgerline CPAs). Each founder login
+slot 1 (Juanda's `+demo` / `+demo-provider` addresses: Jordan Avery, founder + organizer /
+Maya Okafor, Lakefront Legal); slot 2 (Brittany's, same pattern: Nina Patel, competing founder +
+organizer / Daniel Reyes, Ledgerline CPAs). The login emails are in that table
+(`select * from portal_private.demo_logins;`), not in this file (the repo is public). Each founder login
 matches its own slot's listing, so approving it emails that provider login. Change a pair: upsert
 the row, then reset (SQL in the migration header). Reset: `select portal_private.reset_demo();` in the
 SQL editor or the button in `/admin` → Expo (either demo organizer; rebuilds it for both pairs). **Any new cross-person policy
@@ -260,8 +277,10 @@ Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
   to add the app link? Undecided.
 - **Provider listing discount** for existing ticket holders (committee).
 - **Domain — done Nov 10.** `app.startupmania.org` is live on Netlify project `startupmania-app`
-  (also `startupmania-app.netlify.app`), now in Rob's team "Startup Mania" (`rmzweig`, Pro; Juanda
-  is a Developer, paid seat Rob covers). Don't touch that team's other projects (`startupmania2`,
+  (also `startupmania-app.netlify.app`), in the "Startup Mania" Netlify team (Pro). The repo is
+  public (Dec 12) so commits build without a paid Netlify seat: Netlify bills Git contributors
+  only on private repos. Keep secrets out of the repo (they live in Supabase Vault, function
+  secrets and Netlify env vars) and people's emails out of the docs. Don't touch that team's other projects (`startupmania2`,
   `startupmaniav1`). The earlier cross-team forwarder failed: Netlify doesn't allow proxy rewrites
   between projects in different teams. DNS for startupmania.org is Netlify DNS in that team
   (registrar Gandi); it also holds ProtonMail and Lovable records, so add, never replace. Resend's
@@ -270,7 +289,7 @@ Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
 
 ## People
 
-- Brittany (brittany@incitefulapp.com) — product, Expo, requirements.
+- Brittany — product, Expo, requirements.
 - Rob Zweig — stakeholder, UX feedback, Airtable owner (free plan), domain.
 - Sid — Bevy/HQ contact, marketing. Raj — chapter director, pricing, Lovable owner.
 - Dan — design. Maria Gracia — investors (v2).

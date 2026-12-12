@@ -1,7 +1,7 @@
 # Bevy pull (scheduled Claude task)
 
 Bevy never gives a chapter attendee emails: the dashboard CSV and the Bevy connector both mask
-them (`a*****@cogo.now`), and only Startup Grind HQ can issue API keys. So the app can't call Bevy
+them (`a*****@example.com`), and only Startup Grind HQ can issue API keys. So the app can't call Bevy
 itself. Instead, a scheduled Claude task reads the attendee list through the **Bevy Startup
 Grind** connector and writes it to the app's database through the **Supabase Startup Mania**
 connector, every hour (scheduled task `Bevy pull (Startup Mania app)` in the Startup Grind project

@@ -13,6 +13,7 @@ export type InboxMatch = {
   categories: string[];
   createdAt: string;
   decidedAt: string | null;
+  providerId: string;
   providerName: string;
   whatWeDo: string;
   whoWeServe: string;
@@ -42,6 +43,7 @@ export const myMatchesQuery = (personId: string) =>
         categories: m.categories,
         createdAt: m.created_at,
         decidedAt: m.decided_at ?? null,
+        providerId: m.provider_id,
         providerName: m.business_name,
         whatWeDo: m.what_we_do,
         whoWeServe: m.who_we_serve,
