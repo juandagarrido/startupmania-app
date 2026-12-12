@@ -183,7 +183,7 @@ function ProviderList() {
               provider={p}
               labels={labels}
               request={
-                canRequest && p.takesIntros && matcherId
+                canRequest && matcherId
                   ? { personId: matcherId, status: statusByProvider.get(p.id) ?? null }
                   : null
               }

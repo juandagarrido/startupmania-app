@@ -6,7 +6,8 @@
 // waiting and organizers have switched `intro_emails_enabled` on (see
 // supabase/migrations/20261116180000_expo_providers.sql). This sends the waiting ones through
 // Resend and records each attempt; failures are retried up to 5 times, 10 minutes apart.
-// At most 60 intro emails per 24 hours (Resend free tier: 100/day, shared with sign-in codes).
+// At most portal.settings.intro_emails_daily_cap intro emails per 24 hours (default 60: Resend's
+// free tier is 100/day, shared with sign-in codes; raise it once the account is on Pro).
 //
 // Called only by pg_cron, with the shared secret (x-sync-secret: SYNC_SECRET — the same one the
 // airtable-sync function uses; Supabase function secrets are project-wide). Deploy with JWT

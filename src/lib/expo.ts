@@ -147,8 +147,6 @@ export type DirectoryProvider = {
   freeConsultation: string | null;
   proofPoints: string | null;
   categories: string[];
-  /** Matching-level listings take introduction requests; directory-level ones show their link. */
-  takesIntros: boolean;
 };
 
 /** Only http(s) links are rendered; provider-entered URLs are untrusted. */
@@ -170,7 +168,7 @@ export const directoryQuery = queryOptions({
     const { data, error } = await supabase
       .from("providers")
       .select(
-        "id, level, what_we_do, who_we_serve, link_url, offers_free_consultation, consultation_details, proof_points, organizations(name, website_url), provider_categories(category)",
+        "id, what_we_do, who_we_serve, link_url, offers_free_consultation, consultation_details, proof_points, organizations(name, website_url), provider_categories(category)",
       )
       .not("published_at", "is", null);
     if (error) throw error;
@@ -184,14 +182,13 @@ export const directoryQuery = queryOptions({
         freeConsultation: p.offers_free_consultation ? (p.consultation_details ?? "") : null,
         proofPoints: p.proof_points,
         categories: p.provider_categories.map((c) => c.category),
-        takesIntros: p.level === "matching",
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   },
 });
 
 /** Why an introduction request was refused, when the DB says so in a way worth showing. */
-export type RequestProblem = "notSetUp" | "unavailable" | "tooMany" | "closed" | "other";
+export type RequestProblem = "notSetUp" | "unavailable" | "closed" | "other";
 
 /**
  * Ask for an introduction from the directory: the DB approves the founder–provider match (making
@@ -203,7 +200,6 @@ export async function requestIntro(providerId: string): Promise<RequestProblem |
   console.error(error);
   if (error.code === "42501") return "notSetUp";
   if (error.code === "22023") return "unavailable";
-  if (error.code === "54000") return "tooMany";
   if (error.code === "55000") return "closed";
   return "other";
 }

@@ -10,9 +10,12 @@
 --    backfills their matches the way opting in does.
 -- 3. Request an introduction from the directory. portal.request_intro(provider) approves the
 --    founder–provider match (creating it if needed) through the same triggers as an inbox approval,
---    so the provider gets the same intro email. Only providers at matching level (the paid
---    introduction tier; directory-level listings show their link only), at most 5 requests per
---    person per 24 hours (the intro email budget is 60/day for everyone).
+--    so the provider gets the same intro email. Any listed provider, either level: the directory
+--    tier ($250) gets founders who find them and ask; the matching tier ($1,200/$2,000) is also
+--    put in front of every founder who needs their category. One intro per pair, so a person's
+--    requests are bounded by the number of listings.
+-- 5. The daily intro email cap is a setting (intro_emails_daily_cap, default 60: Resend's free
+--    100/day is shared with sign-in codes). Raise it once the Resend account is on Pro.
 -- 4. The intro email gets what Brittany's template shows: the one-liner, where they stand at
 --    Startup Mania, a LinkedIn or website link, and whether they asked for the intro.
 
@@ -151,7 +154,7 @@ begin
   end if;
 
   select * into v_prov from portal.providers where id = p_provider;
-  if v_prov.id is null or v_prov.published_at is null or v_prov.level <> 'matching'
+  if v_prov.id is null or v_prov.published_at is null
      or v_prov.person_id = v_person or not portal_private.in_my_world(v_prov.person_id) then
     raise exception 'request_intro: provider is not taking introductions' using errcode = '22023';
   end if;
@@ -160,11 +163,6 @@ begin
   where person_id = v_person and provider_id = p_provider for update;
   if v_match.status = 'approved' then
     return v_match.id;  -- already introduced: nothing new to send
-  end if;
-
-  if (select count(*) from portal.matches
-      where person_id = v_person and requested_at > now() - interval '24 hours') >= 5 then
-    raise exception 'request_intro: too many requests today' using errcode = '54000';
   end if;
 
   if v_match.id is null then
@@ -261,9 +259,13 @@ language sql stable security definer set search_path = '' as $$
     and coalesce(e.attempts, 0) < 5
     and (e.last_attempt_at is null or e.last_attempt_at < now() - interval '10 minutes')
   order by i.created_at
-  limit greatest(0, least(max_rows, 60 - (
-    select count(*) from portal_private.intro_emails s where s.sent_at > now() - interval '24 hours'
-  )::int));
+  limit greatest(0, least(max_rows,
+    coalesce((select (value #>> '{}')::int from portal.settings where key = 'intro_emails_daily_cap'), 60)
+    - (select count(*) from portal_private.intro_emails s
+       where s.sent_at > now() - interval '24 hours')::int));
 $$;
 revoke execute on function portal_private.pending_intro_emails(int) from public, anon, authenticated;
 grant execute on function portal_private.pending_intro_emails(int) to service_role;
+
+insert into portal.settings (key, value) values ('intro_emails_daily_cap', '60'::jsonb)
+on conflict (key) do nothing;

@@ -116,12 +116,6 @@ end $$;
 do $$
 declare v_me uuid := portal_private.current_person_id(); v_id uuid; r record;
 begin
-  begin
-    perform portal.request_intro('00000000-0000-0000-0000-0000000b7302');
-    assert false, 'requested a directory-level provider';
-  exception when invalid_parameter_value then null;
-  end;
-
   v_id := portal.request_intro('00000000-0000-0000-0000-0000000b7301');
   select * into r from portal.matches where id = v_id;
   assert r.person_id = v_me and r.status = 'approved' and r.requested_at is not null
@@ -131,6 +125,17 @@ begin
   assert portal.request_intro('00000000-0000-0000-0000-0000000b7301') = v_id, 'asking again is a no-op';
   assert (select count(*) from portal.introductions where match_id = v_id) = 1, 'still one introduction';
   assert (select status from portal.my_matches() where match_id = v_id) = 'approved', 'shows as introduced';
+
+  -- Directory-level listings take requests too (they never get automatic matches).
+  v_id := portal.request_intro('00000000-0000-0000-0000-0000000b7302');
+  assert (select status = 'approved' and categories = '{finance}' from portal.matches where id = v_id),
+         'directory-level request approved';
+  -- A provider can't be requested by themselves, and unlisted providers can't be requested.
+  begin
+    perform portal.request_intro('00000000-0000-0000-0000-0000000b7999');
+    assert false, 'requested a provider that does not exist';
+  exception when invalid_parameter_value then null;
+  end;
 end $$;
 
 -- Exploring an idea, with no categories: the request falls back to the provider's categories.
@@ -216,33 +221,13 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- At most 5 requests a day
+-- The daily cap is a setting
 -- ---------------------------------------------------------------------------
-insert into auth.users (id, email)
-select ('00000000-0000-0000-0000-0000000b74' || lpad(i::text, 2, '0'))::uuid, 'p' || i || '@example.com'
-from generate_series(1, 6) i;
-insert into portal.organizations (id, kind, name)
-select ('00000000-0000-0000-0000-0000000b75' || lpad(i::text, 2, '0'))::uuid, 'service_business', 'P' || i
-from generate_series(1, 6) i;
-insert into portal.providers (id, person_id, org_id, level, what_we_do, who_we_serve, link_url, published_at, capacity_confirmed)
-select ('00000000-0000-0000-0000-0000000b76' || lpad(i::text, 2, '0'))::uuid, p.id,
-       ('00000000-0000-0000-0000-0000000b75' || lpad(i::text, 2, '0'))::uuid, 'matching', 'x', 'y', 'https://p.example', now(), true
-from generate_series(1, 6) i join portal.people p on p.email = 'p' || i || '@example.com';
-insert into portal.provider_categories
-select ('00000000-0000-0000-0000-0000000b76' || lpad(i::text, 2, '0'))::uuid, 'gtm' from generate_series(1, 6) i;
-
-set local role authenticated;
-set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000b7101';
 do $$ begin
-  -- One request already today (Matchy); four more are fine, the sixth is not.
-  for i in 1..4 loop
-    perform portal.request_intro(('00000000-0000-0000-0000-0000000b76' || lpad(i::text, 2, '0'))::uuid);
-  end loop;
-  begin
-    perform portal.request_intro('00000000-0000-0000-0000-0000000b7605');
-    assert false, 'sixth request in a day';
-  exception when program_limit_exceeded then null;
-  end;
+  assert (select count(*) from portal_private.pending_intro_emails(100)) = 4, 'four intros waiting';
+  update portal.settings set value = '2'::jsonb where key = 'intro_emails_daily_cap';
+  assert (select count(*) from portal_private.pending_intro_emails(100)) = 2, 'cap of 2 respected';
+  update portal.settings set value = '60'::jsonb where key = 'intro_emails_daily_cap';
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -254,7 +239,7 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000b7102';
 do $$ begin
   begin
-    perform portal.request_intro('00000000-0000-0000-0000-0000000b7606');
+    perform portal.request_intro('00000000-0000-0000-0000-0000000b7302');
     assert false, 'requested after close';
   exception when object_not_in_prerequisite_state then null;
   end;

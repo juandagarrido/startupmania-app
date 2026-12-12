@@ -223,7 +223,7 @@ export const directory = {
   empty: "Providers are joining now. Check back soon.",
   noResults: "No providers match. Try another category or search.",
   noAccess: "The directory is open to applicants, attendees and providers.",
-  // DRAFT — requesting an introduction (matching-level listings). The confirm step shows
+  // DRAFT — requesting an introduction (any listing). The confirm step shows
   // expo.approveExpectations.
   requestIntro: "Request introduction",
   introduced: "Introduced",
@@ -233,7 +233,6 @@ export const directory = {
   requestErrors: {
     notSetUp: "Tell providers about you on your home page first.",
     unavailable: "This provider isn't taking introductions right now.",
-    tooMany: "That's 5 introductions today. Try again tomorrow.",
     closed: "Expo matching is closed.",
     other: "That didn't work. Try again.",
   },

@@ -154,10 +154,12 @@ Admin (minimum slice of ADM-01…04)
    exploring an idea", one-liner (≤200), optional LinkedIn/website, via `portal.save_about_me`
    (`people.one_liner`/`exploring_idea`; a startup name is a `startup` org + primary membership;
    Airtable startups can't be renamed there). Attendees are matchable once they've answered
-   (`expo_matchable`) and can pick categories. "Request introduction" on matching-level directory
-   cards (`portal.request_intro`: approves the pair's match, creating it if needed, so the same
-   intro email goes out; `matches.requested_at`; 5 per person per 24h; directory-level listings
-   take no requests: introductions are what the matching tier pays for). The intro email follows
+   (`expo_matchable`) and can pick categories. "Request introduction" on every directory card
+   (`portal.request_intro`: approves the pair's match, creating it if needed, so the same intro
+   email goes out; `matches.requested_at`). Tiers (Brittany, Dec 9): directory $250 = founders
+   find you and ask; matching $1,200/$2,000 = also auto-matched into every relevant founder's
+   inbox. Intro email cap is `portal.settings.intro_emails_daily_cap` (60; raise once Resend is
+   on Pro, decided Dec 12 for a couple of months). The intro email follows
    Brittany's template (HTML + text in `copy.ts`): one-liner (else the start of the Airtable
    description), "At Startup Mania" status, LinkedIn or website, footer "Created by Inciteful"
    (her mock said "powered by").
