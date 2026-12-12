@@ -14,10 +14,10 @@
 --    tier ($250) gets founders who find them and ask; the matching tier ($1,200/$2,000) is also
 --    put in front of every founder who needs their category. One intro per pair, so a person's
 --    requests are bounded by the number of listings.
--- 5. The daily intro email cap is a setting (intro_emails_daily_cap, default 60: Resend's free
---    100/day is shared with sign-in codes). Raise it once the Resend account is on Pro.
 -- 4. The intro email gets what Brittany's template shows: the one-liner, where they stand at
 --    Startup Mania, a LinkedIn or website link, and whether they asked for the intro.
+-- 5. The daily intro email cap is a setting (intro_emails_daily_cap, default 60: Resend's free
+--    100/day is shared with sign-in codes). Raise it once the Resend account is on Pro.
 
 -- ---------------------------------------------------------------------------
 -- 1. About you
