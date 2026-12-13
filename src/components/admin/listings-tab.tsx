@@ -40,7 +40,7 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
   const { data: unmatched = [] } = useQuery({ ...adminUnmatchedListingsQuery, enabled: !demo });
   const [zeroOnly, setZeroOnly] = useState(false);
 
-  if (isPending || payments.isPending) return <Skeleton className="h-32 w-full rounded-xl" />;
+  if (isPending || payments.isPending) return <Skeleton className="h-32 w-full rounded-2xl" />;
   if (isError || payments.isError) return <Notice>{copy.error}</Notice>;
 
   const paidBy = new Map<string, ProviderPayment>();
@@ -98,8 +98,8 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
         </ul>
       )}
       {unmatched.length > 0 && (
-        <section className="space-y-2 rounded-xl border bg-muted/50 p-4">
-          <h3 className="font-display font-semibold">{copy.paidNoListing}</h3>
+        <section className="space-y-2 rounded-2xl border bg-muted/50 p-4">
+          <h3 className="font-display font-bold uppercase tracking-tight">{copy.paidNoListing}</h3>
           <p className="text-sm text-muted-foreground">{copy.paidNoListingIntro}</p>
           <ul className="space-y-1 text-sm">
             {unmatched.map((t) => (
@@ -150,10 +150,10 @@ function ProviderRow({
   }
 
   return (
-    <li className="space-y-3 rounded-xl border bg-card p-4">
+    <li className="space-y-3 surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="font-display font-semibold">{p.businessName}</p>
+          <p className="font-display font-bold uppercase tracking-tight">{p.businessName}</p>
           <p className="break-all text-sm text-muted-foreground">
             {p.contactName ? `${p.contactName} · ` : ""}
             {p.contactEmail}

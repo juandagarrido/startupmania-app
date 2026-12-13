@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import logo from "@/assets/startup-mania-logo.png";
+import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,76 +56,88 @@ function SignIn() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm space-y-8">
-        <header className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            {brand.presenter}
-          </p>
-          <h1 className="font-display mt-2 text-3xl font-bold tracking-tight">{brand.product}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {isSupabaseConfigured ? signIn.subtitle : signIn.notConfigured}
-          </p>
-        </header>
-
-        {stage === "email" ? (
-          <form onSubmit={sendCode} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">{signIn.emailLabel}</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+    <div className="flex min-h-screen flex-col">
+      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+        <div className="w-full max-w-md space-y-8">
+          <header>
+            <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-coral-deep">
+              {brand.presenter}
+            </p>
+            <h1 className="mt-4">
+              <img
+                src={logo}
+                alt={brand.product}
+                width={800}
+                height={207}
+                className="h-auto w-full"
               />
-            </div>
-            <Button type="submit" className="w-full" disabled={busy || !isSupabaseConfigured}>
-              {signIn.sendCode}
-            </Button>
-          </form>
-        ) : (
-          <form onSubmit={verify} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="code">{signIn.codeLabel(email)}</Label>
-              <Input
-                id="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={busy || !isSupabaseConfigured}>
-              {signIn.submit}
-            </Button>
-            <button
-              type="button"
-              className="w-full text-sm text-muted-foreground underline underline-offset-4"
-              onClick={() => setStage("email")}
-            >
-              {signIn.changeEmail}
-            </button>
-          </form>
-        )}
+            </h1>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              {isSupabaseConfigured ? signIn.subtitle : signIn.notConfigured}
+            </p>
+          </header>
 
-        <div className="relative text-center text-xs text-muted-foreground">
-          <span className="bg-background px-2">{signIn.divider}</span>
-          <div className="absolute inset-x-0 top-1/2 -z-10 border-t" />
+          {stage === "email" ? (
+            <form onSubmit={sendCode} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">{signIn.emailLabel}</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={busy || !isSupabaseConfigured}>
+                {signIn.sendCode}
+              </Button>
+            </form>
+          ) : (
+            <form onSubmit={verify} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="code">{signIn.codeLabel(email)}</Label>
+                <Input
+                  id="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={busy || !isSupabaseConfigured}>
+                {signIn.submit}
+              </Button>
+              <button
+                type="button"
+                className="w-full text-sm font-semibold text-muted-foreground transition-colors hover:text-coral-deep"
+                onClick={() => setStage("email")}
+              >
+                {signIn.changeEmail}
+              </button>
+            </form>
+          )}
+
+          <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground">
+            <div className="h-px flex-1 bg-ink/15" />
+            {signIn.divider}
+            <div className="h-px flex-1 bg-ink/15" />
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={google}
+            disabled={!isSupabaseConfigured}
+          >
+            {signIn.google}
+          </Button>
         </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={google}
-          disabled={!isSupabaseConfigured}
-        >
-          {signIn.google}
-        </Button>
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

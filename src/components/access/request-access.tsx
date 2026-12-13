@@ -28,7 +28,7 @@ export function RequestAccess({ personId }: { personId: string }) {
 
   if (isPending) return null;
   if (latest?.status === "pending") {
-    return <p className="rounded-xl border bg-muted/50 p-4 text-sm">{copy.requestPending}</p>;
+    return <p className="rounded-2xl border bg-muted/50 p-4 text-sm">{copy.requestPending}</p>;
   }
 
   async function submit(e: React.FormEvent) {
@@ -45,7 +45,7 @@ export function RequestAccess({ personId }: { personId: string }) {
   return (
     <div className="space-y-3 text-left">
       {latest?.status === "declined" && (
-        <p className="rounded-xl border bg-muted/50 p-4 text-sm">{copy.requestDeclined}</p>
+        <p className="rounded-2xl border bg-muted/50 p-4 text-sm">{copy.requestDeclined}</p>
       )}
       {!open ? (
         <div className="space-y-2 text-center">
@@ -56,7 +56,7 @@ export function RequestAccess({ personId }: { personId: string }) {
           </Button>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-4">
+        <form onSubmit={submit} className="space-y-4 surface p-4">
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">{copy.requestTitle}</legend>
             <RadioGroup value={ticket} onValueChange={(v) => setTicket(v as Role)}>

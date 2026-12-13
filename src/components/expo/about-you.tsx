@@ -22,9 +22,9 @@ const ONE_LINER_MAX = 200;
 export function AboutYou({ personId }: { personId: string }) {
   const { data: prefs } = useQuery(expoPrefsQuery(personId));
   return (
-    <section className="space-y-5 rounded-xl border bg-card p-5">
+    <section className="space-y-5 surface p-5">
       <header className="space-y-1">
-        <h2 className="font-display text-lg font-semibold">{copy.title}</h2>
+        <h2 className="font-display text-lg font-bold uppercase tracking-tight">{copy.title}</h2>
         <p className="text-sm text-muted-foreground">{copy.body}</p>
       </header>
       {prefs ? (

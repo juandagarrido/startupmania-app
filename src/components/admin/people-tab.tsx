@@ -86,7 +86,7 @@ export function PeopleTab() {
       {isError ? (
         <Notice>{copy.error}</Notice>
       ) : isPending ? (
-        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
       ) : data.people.length === 0 ? (
         <Notice>{copy.noPeople}</Notice>
       ) : (
@@ -123,9 +123,9 @@ function PersonCard({ person: p }: { person: AdminPerson }) {
   }
 
   return (
-    <li className="space-y-3 rounded-xl border bg-card p-4">
+    <li className="space-y-3 surface p-4">
       <div className="min-w-0">
-        <p className="font-display font-semibold">{p.name || "—"}</p>
+        <p className="font-display font-bold uppercase tracking-tight">{p.name || "—"}</p>
         <p className="break-all text-sm text-muted-foreground">{p.email}</p>
         <p className="text-xs text-muted-foreground">
           {p.signedIn ? copy.signedIn : copy.neverSignedIn}

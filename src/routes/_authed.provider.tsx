@@ -48,7 +48,7 @@ function ProviderLoader({ me, personId }: { me: Me; personId: string }) {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
+        <h1 className="page-title">{copy.title}</h1>
         <p className="text-sm text-muted-foreground">{copy.intro}</p>
       </header>
       {isPending ? (
@@ -58,7 +58,7 @@ function ProviderLoader({ me, personId }: { me: Me; personId: string }) {
           ))}
         </div>
       ) : !provider && !open ? (
-        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{copy.closed}</p>
+        <p className="surface p-5 text-sm text-muted-foreground">{copy.closed}</p>
       ) : (
         <>
           {provider && <Status publishedAt={provider.publishedAt} />}
@@ -76,7 +76,7 @@ function Status({ publishedAt }: { publishedAt: string | null }) {
   const live = publishedAt !== null;
   const Icon = live ? CheckCircle2 : Clock;
   return (
-    <div className="flex gap-3 rounded-xl border bg-card p-4">
+    <div className="flex gap-3 surface p-4">
       <Icon
         className={cn("mt-0.5 size-5 shrink-0", live ? "text-primary" : "text-muted-foreground")}
       />
@@ -108,7 +108,7 @@ function PayStep({ personId, email }: { personId: string; email: string }) {
     );
   }
   return (
-    <div className="flex gap-3 rounded-xl border border-coral/40 bg-coral/5 p-4">
+    <div className="flex gap-3 rounded-2xl border border-coral/40 bg-coral/5 p-4">
       <CreditCard className="mt-0.5 size-5 shrink-0 text-coral-deep" />
       <div className="min-w-0 space-y-2">
         <p className="text-sm font-medium">{copy.payTitle}</p>
@@ -482,7 +482,7 @@ function ProviderEditor({
         )}
       </section>
 
-      <section className="space-y-4 rounded-xl border bg-muted/40 p-5">
+      <section className="space-y-4 rounded-2xl border bg-muted/40 p-5">
         <p className="text-sm text-muted-foreground">{expo.providerExpectations}</p>
         <div className="flex items-start gap-3">
           <Checkbox

@@ -16,9 +16,9 @@ export function ProviderIntroductions({ personId }: { personId: string }) {
   const labels = useMemo(() => new Map(categories.map((c) => [c.slug, c.label])), [categories]);
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-5">
+    <section className="space-y-3 surface p-5">
       <header className="space-y-1">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-tight">
           {copy.introsTitle}
           {data && data.length > 0 && (
             <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">

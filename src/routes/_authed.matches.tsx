@@ -35,7 +35,7 @@ function MatchesPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
+        <h1 className="page-title">{copy.title}</h1>
         {personId && <p className="text-sm text-muted-foreground">{copy.intro}</p>}
       </header>
       {personId ? (
@@ -65,7 +65,7 @@ function Inbox({ personId, founder }: { personId: string; founder: boolean }) {
     return (
       <div className="space-y-3">
         {Array.from({ length: 2 }, (_, i) => (
-          <Skeleton key={i} className="h-40 w-full rounded-xl" />
+          <Skeleton key={i} className="h-40 w-full rounded-2xl" />
         ))}
       </div>
     );
@@ -88,7 +88,7 @@ function Inbox({ personId, founder }: { personId: string; founder: boolean }) {
   return (
     <div className="space-y-8">
       {!open && (
-        <p className="rounded-xl border bg-muted/50 p-4 text-sm text-muted-foreground">
+        <p className="rounded-2xl border bg-muted/50 p-4 text-sm text-muted-foreground">
           {copy.closed}
         </p>
       )}
@@ -98,7 +98,7 @@ function Inbox({ personId, founder }: { personId: string; founder: boolean }) {
           {SECTIONS.map(({ status, title }) => (
             <TabsTrigger key={status} value={status} className="flex-1 gap-1.5 px-2">
               {title}
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs opacity-70">
                 {rows.filter((m) => m.status === status).length}
               </span>
             </TabsTrigger>
@@ -160,9 +160,9 @@ function MatchCard({
   }
 
   return (
-    <li className="space-y-3 rounded-xl border bg-card p-5">
+    <li className="space-y-3 surface p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold leading-tight">{m.providerName}</h2>
+        <h2 className="font-display text-lg font-bold leading-tight">{m.providerName}</h2>
         {m.freeConsultation !== null && (
           <Badge variant="secondary" className="shrink-0 text-coral-deep">
             {directory.freeConsultation}
@@ -241,7 +241,7 @@ function ApproveButton({
       <AlertDialogTrigger asChild>
         <Button disabled={busy}>{expo.approve}</Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="w-[calc(100%-2rem)] rounded-xl">
+      <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl">
         <AlertDialogHeader>
           <AlertDialogTitle>{copy.confirmTitle(name)}</AlertDialogTitle>
           <AlertDialogDescription>{expo.approveExpectations}</AlertDialogDescription>
@@ -270,7 +270,7 @@ function formatDate(iso: string) {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+    <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
       {children}
     </p>
   );

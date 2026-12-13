@@ -55,9 +55,11 @@ export function ExpoPreferences({ personId, founder }: { personId: string; found
   }
 
   return (
-    <section className="space-y-5 rounded-xl border bg-card p-5">
+    <section className="space-y-5 surface p-5">
       <header className="space-y-1">
-        <h2 className="font-display text-lg font-semibold">{expoPrefs.title}</h2>
+        <h2 className="font-display text-lg font-bold uppercase tracking-tight">
+          {expoPrefs.title}
+        </h2>
         <p className="text-sm text-muted-foreground">{open ? expoPrefs.body : expoPrefs.closed}</p>
       </header>
 

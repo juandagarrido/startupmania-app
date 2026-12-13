@@ -55,10 +55,10 @@ export function MatchCard({ match: m, compact = false }: { match: BevyMatch; com
   const needsRole = m.kind === null;
 
   return (
-    <li className="space-y-3 rounded-xl border bg-card p-4">
+    <li className="space-y-3 surface p-4">
       {!compact && (
         <div className="min-w-0">
-          <p className="font-display font-semibold">{m.personName || "—"}</p>
+          <p className="font-display font-bold uppercase tracking-tight">{m.personName || "—"}</p>
           <p className="break-all text-sm text-muted-foreground">{m.personEmail}</p>
         </div>
       )}

@@ -32,7 +32,7 @@ export function SyncStatus() {
     );
   }
   return (
-    <div className="space-y-1 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+    <div className="space-y-1 rounded-2xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
       <p className="font-medium">
         {failing ? copy.syncFailing(since) : copy.syncStale(formatDate(data.lastRunAt!, true))}
       </p>

@@ -17,7 +17,7 @@ export function NativeSelect({ className, ...props }: SelectHTMLAttributes<HTMLS
 
 export function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+    <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
       {children}
     </p>
   );
