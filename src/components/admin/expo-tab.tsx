@@ -57,8 +57,8 @@ function DemoReset() {
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4">
-      <h3 className="font-display text-lg font-semibold">{copy.demoTitle}</h3>
+    <section className="space-y-3 surface p-4">
+      <h3 className="font-display text-lg font-bold uppercase tracking-tight">{copy.demoTitle}</h3>
       <p className="text-sm text-muted-foreground">{copy.demoIntro}</p>
       <p className="text-xs text-muted-foreground">{copy.demoRealOnly}</p>
       <Button variant="outline" disabled={busy} onClick={reset}>
@@ -87,11 +87,11 @@ function CloseDate() {
     setBusy(false);
   }
 
-  if (isPending) return <Skeleton className="h-28 w-full rounded-xl" />;
+  if (isPending) return <Skeleton className="h-28 w-full rounded-2xl" />;
   const closed = closeAt !== null && closeAt !== undefined && new Date(closeAt) <= new Date();
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4">
+    <section className="space-y-3 surface p-4">
       <p className="text-sm text-muted-foreground">{copy.expoIntro}</p>
       <p className="text-sm font-medium">
         {!closeAt
@@ -148,9 +148,9 @@ function TicketUrl() {
     setBusy(false);
   }
 
-  if (isPending) return <Skeleton className="h-28 w-full rounded-xl" />;
+  if (isPending) return <Skeleton className="h-28 w-full rounded-2xl" />;
   return (
-    <form onSubmit={save} className="space-y-2 rounded-xl border bg-card p-4">
+    <form onSubmit={save} className="space-y-2 surface p-4">
       <Label htmlFor="ticket-url">{copy.ticketUrl}</Label>
       <Input
         id="ticket-url"
@@ -174,11 +174,13 @@ function Suggestions() {
   return (
     <section className="space-y-3">
       <header className="space-y-1">
-        <h3 className="font-display text-lg font-semibold">{copy.suggestions}</h3>
+        <h3 className="font-display text-lg font-bold uppercase tracking-tight">
+          {copy.suggestions}
+        </h3>
         <p className="text-sm text-muted-foreground">{copy.suggestionsIntro}</p>
       </header>
       {isPending ? (
-        <Skeleton className="h-20 w-full rounded-xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
       ) : isError ? (
         <Notice>{copy.error}</Notice>
       ) : data.length === 0 ? (
@@ -186,7 +188,7 @@ function Suggestions() {
       ) : (
         <ul className="space-y-3">
           {data.map((s) => (
-            <li key={s.id} className="space-y-1 rounded-xl border bg-card p-4 text-sm">
+            <li key={s.id} className="space-y-1 surface p-4 text-sm">
               <p className="font-medium">{s.providerName}</p>
               {s.contact && <p className="break-all text-muted-foreground">{s.contact}</p>}
               <p>{s.serviceUsed}</p>

@@ -16,6 +16,11 @@ Requirement IDs below (PLAT-, PROF-, EXPO-, ADM-, INPUT-) refer to that doc.
 - Tailwind v4 with the design tokens in `src/styles.css` — copied verbatim from the site.
   Use the semantic tokens (`bg-background`, `text-muted-foreground`, `font-display`, `text-coral`…),
   never raw hex. Fonts: Space Grotesk (display) + Inter (body).
+  Look matches the site (Dec 13): an app-only block at the end of `styles.css` points the shadcn
+  roles at the brand (foreground = ink, primary = coral-deep: plain coral is 4.2:1 under white
+  text, ring = coral-deep) and adds `surface` (the site's card) and `page-title` (bold uppercase
+  display heading). Buttons are pills (coral-deep primary, ink `secondary`), inputs have the
+  site's thick soft border. Logo files not in the repo yet (Drive, to come).
 - shadcn/ui components in `src/components/ui` (copied from the site; same `components.json`).
 - Supabase: Postgres + Auth. Schema is namespaced under `portal.*` (`supabase/migrations`).
   Client in `src/integrations/supabase/client.ts` (defaults to the `portal` schema). Regenerate

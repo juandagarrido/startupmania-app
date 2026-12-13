@@ -203,3 +203,45 @@
     }
   }
 }
+
+/*
+ * ── App only: not on the site ────────────────────────────────────────────
+ * Everything above is copied verbatim from the marketing site. The site
+ * paints its pages with the brand colors directly (text-ink, bg-coral…) and
+ * leaves the shadcn roles at their defaults; the app's components read the
+ * roles, so they're pointed at the brand here. Change a brand color above
+ * (from the site), never here.
+ * Primary is coral-deep, the site's link/hover coral: white text on plain
+ * coral is 4.2:1, under the 4.5:1 that small button text needs.
+ */
+:root {
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --popover-foreground: var(--ink);
+  --primary: var(--coral-deep);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: color-mix(in oklch, var(--ink) 6%, white);
+  --secondary-foreground: var(--ink);
+  --muted: color-mix(in oklch, var(--ink) 5%, white);
+  --muted-foreground: color-mix(in oklch, var(--ink) 70%, white);
+  --accent: color-mix(in oklch, var(--ink) 6%, white);
+  --accent-foreground: var(--ink);
+  --border: color-mix(in oklch, var(--ink) 12%, white);
+  --input: color-mix(in oklch, var(--ink) 15%, white);
+  --ring: var(--coral-deep);
+}
+
+::selection {
+  background-color: var(--coral);
+  color: var(--paper);
+}
+
+/* The site's card: soft ink border, big radius, faint ink shadow. */
+@utility surface {
+  @apply rounded-2xl border border-ink/10 bg-card shadow-lg shadow-ink/5;
+}
+
+/* The site's section headings: bold, uppercase, tight. */
+@utility page-title {
+  @apply font-display text-3xl font-bold uppercase leading-[0.95] tracking-tight;
+}

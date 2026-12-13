@@ -54,14 +54,16 @@ function SignIn() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm space-y-8">
-        <header className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+    <main className="flex min-h-screen flex-col items-center justify-center px-6 py-12">
+      <div className="w-full max-w-md space-y-8">
+        <header>
+          <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-coral-deep">
             {brand.presenter}
           </p>
-          <h1 className="font-display mt-2 text-3xl font-bold tracking-tight">{brand.product}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <h1 className="mt-3 font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">
+            {brand.product}
+          </h1>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
             {isSupabaseConfigured ? signIn.subtitle : signIn.notConfigured}
           </p>
         </header>
@@ -101,7 +103,7 @@ function SignIn() {
             </Button>
             <button
               type="button"
-              className="w-full text-sm text-muted-foreground underline underline-offset-4"
+              className="w-full text-sm font-semibold text-muted-foreground transition-colors hover:text-coral-deep"
               onClick={() => setStage("email")}
             >
               {signIn.changeEmail}
@@ -109,14 +111,15 @@ function SignIn() {
           </form>
         )}
 
-        <div className="relative text-center text-xs text-muted-foreground">
-          <span className="bg-background px-2">{signIn.divider}</span>
-          <div className="absolute inset-x-0 top-1/2 -z-10 border-t" />
+        <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground">
+          <div className="h-px flex-1 bg-ink/15" />
+          {signIn.divider}
+          <div className="h-px flex-1 bg-ink/15" />
         </div>
 
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="w-full"
           onClick={google}
           disabled={!isSupabaseConfigured}

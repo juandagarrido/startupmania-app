@@ -21,7 +21,7 @@ function Home() {
   return (
     <div className="space-y-6">
       <section className="space-y-2">
-        <h1 className="font-display text-2xl font-bold">{home.greeting(me.person.firstName)}</h1>
+        <h1 className="page-title">{home.greeting(me.person.firstName)}</h1>
         <p className="text-sm text-muted-foreground">
           {matcher
             ? home.intro
@@ -42,8 +42,13 @@ function Home() {
       {me.roles.includes("provider") && <ProviderIntroductions personId={me.person.id} />}
 
       {me.roles.includes("provider") && (
-        <Link to="/provider" className="block space-y-1 rounded-xl border bg-card p-5">
-          <span className="block font-display text-lg font-semibold">{home.providerCard}</span>
+        <Link
+          to="/provider"
+          className="block space-y-1 surface p-5 transition-colors hover:border-ink/25"
+        >
+          <span className="block font-display text-lg font-bold uppercase tracking-tight">
+            {home.providerCard}
+          </span>
           <span className="block text-sm text-muted-foreground">{home.providerCardBody}</span>
         </Link>
       )}
@@ -70,8 +75,11 @@ function MatchesCard({ personId }: { personId: string }) {
   const { data: matches } = useQuery(myMatchesQuery(personId));
   const pending = matches?.filter((m) => m.status === "pending").length ?? 0;
   return (
-    <Link to="/matches" className="block space-y-1 rounded-xl border bg-card p-5">
-      <span className="flex items-center gap-2 font-display text-lg font-semibold">
+    <Link
+      to="/matches"
+      className="block space-y-1 surface p-5 transition-colors hover:border-ink/25"
+    >
+      <span className="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-tight">
         {home.matchesCard}
         {pending > 0 && (
           <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">

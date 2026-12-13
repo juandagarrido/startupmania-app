@@ -31,7 +31,7 @@ function AdminPage() {
   const isAdmin = Boolean(me?.roles.includes("admin"));
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
+      <h1 className="page-title">{copy.title}</h1>
       {isAdmin ? (
         <AdminTabs demo={Boolean(me?.person?.isDemo)} />
       ) : (
@@ -52,7 +52,7 @@ function AdminTabs({ demo }: { demo: boolean }) {
 
   return (
     <Tabs value={tab} onValueChange={(t) => navigate({ search: { tab: t as Tab }, replace: true })}>
-      <TabsList className="h-auto flex-wrap justify-start">
+      <TabsList className="h-auto flex-wrap justify-start rounded-3xl">
         {tabs.map((t) => (
           <TabsTrigger key={t} value={t} className="gap-1.5">
             {copy.tabs[t]}

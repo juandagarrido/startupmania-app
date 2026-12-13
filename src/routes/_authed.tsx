@@ -12,6 +12,10 @@ async function signOut() {
   window.location.assign("/");
 }
 
+/** The site's header links: small display type, faded ink, full ink on hover. */
+const navLink =
+  "whitespace-nowrap rounded-md py-1 font-display text-sm font-semibold tracking-wide text-ink/70 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep";
+
 /** Pages a signed-in person with no roles may still open: providers self-select (agreed Oct 29). */
 const OPEN_WITHOUT_ROLES = ["/provider"];
 
@@ -49,22 +53,23 @@ function AppLayout() {
     <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       {/* Phone: brand + sign out on top, nav on its own row. Wider: one row. */}
       <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2">
-        <span className="whitespace-nowrap font-display text-lg font-bold">{appShell.name}</span>
+        <span className="whitespace-nowrap font-display text-xl font-bold uppercase leading-none tracking-tight text-ink">
+          {appShell.name}
+        </span>
         {links.length > 0 && (
-          <nav className="order-last flex basis-full flex-wrap gap-x-4 gap-y-1 text-sm sm:order-none sm:flex-1 sm:basis-auto">
+          <nav className="order-last flex basis-full flex-wrap gap-x-5 gap-y-1 sm:order-none sm:flex-1 sm:basis-auto">
             {links.map(([to, label]) => (
               <Link
                 key={to}
                 to={to}
-                className="text-muted-foreground"
-                activeProps={{ className: "font-medium text-foreground" }}
+                className={`${navLink} data-[status=active]:text-ink data-[status=active]:underline data-[status=active]:decoration-coral data-[status=active]:decoration-2 data-[status=active]:underline-offset-[6px]`}
               >
                 {label}
               </Link>
             ))}
           </nav>
         )}
-        <button className="whitespace-nowrap text-sm text-muted-foreground" onClick={signOut}>
+        <button className={navLink} onClick={signOut}>
           {appShell.signOut}
         </button>
       </header>
@@ -87,7 +92,7 @@ function AppLayout() {
 function NoAccess({ email, personId }: { email: string; personId: string | null }) {
   return (
     <section className="mx-auto max-w-md space-y-4 py-12 text-center">
-      <h1 className="font-display text-2xl font-bold">{noAccess.title}</h1>
+      <h1 className="page-title">{noAccess.title}</h1>
       <p className="text-sm text-muted-foreground">{noAccess.body(email)}</p>
       <Button variant="outline" onClick={signOut}>
         {noAccess.signOut}

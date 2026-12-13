@@ -48,7 +48,7 @@ function Directory() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="font-display text-2xl font-bold">{directory.title}</h1>
+        <h1 className="page-title">{directory.title}</h1>
         <p className="text-sm text-muted-foreground">{directory.intro}</p>
       </header>
       {!allowed ? (
@@ -106,7 +106,7 @@ function ProviderList() {
     return (
       <div className="space-y-3">
         {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-32 w-full rounded-xl" />
+          <Skeleton key={i} className="h-32 w-full rounded-2xl" />
         ))}
       </div>
     );
@@ -132,7 +132,7 @@ function ProviderList() {
   return (
     <div className="space-y-4">
       {needsAbout && (
-        <p className="rounded-xl border bg-muted/50 p-4 text-sm text-muted-foreground">
+        <p className="rounded-2xl border bg-muted/50 p-4 text-sm text-muted-foreground">
           {directory.setUpFirst}{" "}
           <Link to="/home" className="whitespace-nowrap underline underline-offset-4">
             {directory.setUpLink}
@@ -206,9 +206,9 @@ function ProviderCard({
   request: { personId: string; status: MatchStatus | null } | null;
 }) {
   return (
-    <li className="space-y-3 rounded-xl border bg-card p-5">
+    <li className="space-y-3 surface p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold leading-tight">{p.name}</h2>
+        <h2 className="font-display text-lg font-bold leading-tight">{p.name}</h2>
         {p.freeConsultation !== null && (
           <Badge variant="secondary" className="shrink-0 text-coral-deep">
             {directory.freeConsultation}
@@ -299,7 +299,7 @@ function RequestIntroButton({
           {directory.requestIntro}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="w-[calc(100%-2rem)] rounded-xl">
+      <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl">
         <AlertDialogHeader>
           <AlertDialogTitle>{directory.requestConfirmTitle(provider.name)}</AlertDialogTitle>
           <AlertDialogDescription>{expo.approveExpectations}</AlertDialogDescription>
@@ -315,7 +315,7 @@ function RequestIntroButton({
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+    <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
       {children}
     </p>
   );

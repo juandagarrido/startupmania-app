@@ -32,9 +32,9 @@ export function BevyTab() {
     <div className="space-y-4">
       <BevyStatusLine />
       <p className="text-sm text-muted-foreground">{copy.bevyIntro}</p>
-      <h2 className="font-display font-semibold">{copy.bevyMatches}</h2>
+      <h2 className="font-display font-bold uppercase tracking-tight">{copy.bevyMatches}</h2>
       {isPending ? (
-        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-2xl" />
       ) : isError ? (
         <Notice>{copy.error}</Notice>
       ) : matches.length === 0 ? (
@@ -56,12 +56,12 @@ function AutoClaims() {
   if (isPending) return null;
   return (
     <section className="space-y-2 pt-2">
-      <h2 className="font-display font-semibold">{copy.autoClaims}</h2>
+      <h2 className="font-display font-bold uppercase tracking-tight">{copy.autoClaims}</h2>
       <p className="text-sm text-muted-foreground">{copy.autoClaimsIntro}</p>
       {claims.length === 0 ? (
         <p className="text-sm text-muted-foreground">{copy.noAutoClaims}</p>
       ) : (
-        <ul className="divide-y rounded-xl border text-sm">
+        <ul className="divide-y rounded-2xl border text-sm">
           {claims.map((c) => (
             <AutoClaimRow key={c.attendeeId} claim={c} />
           ))}
@@ -123,7 +123,7 @@ export function BevyStatusLine() {
     );
   }
   return (
-    <div className="space-y-1 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+    <div className="space-y-1 rounded-2xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
       <p className="font-medium">
         {failing ? copy.bevyFailing(since) : copy.bevyStale(formatDate(data.lastRunAt!, true))}
       </p>

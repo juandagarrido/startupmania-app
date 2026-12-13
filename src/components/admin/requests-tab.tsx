@@ -27,7 +27,7 @@ import { admin as copy, noAccess } from "@/lib/copy";
  */
 export function RequestsTab({ demo = false }: { demo?: boolean }) {
   const { data: requests, isPending, isError } = useQuery(adminRequestsQuery);
-  if (isPending) return <Skeleton className="h-32 w-full rounded-xl" />;
+  if (isPending) return <Skeleton className="h-32 w-full rounded-2xl" />;
   if (isError) return <Notice>{copy.error}</Notice>;
 
   const pending = requests.filter((r) => r.status === "pending");
@@ -50,7 +50,7 @@ export function RequestsTab({ demo = false }: { demo?: boolean }) {
           <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {copy.decided}
           </h3>
-          <ul className="divide-y rounded-xl border text-sm">
+          <ul className="divide-y rounded-2xl border text-sm">
             {decided.map((r) => (
               <li
                 key={r.id}
@@ -91,9 +91,9 @@ function RequestCard({ request: r, demo }: { request: AdminRequest; demo: boolea
   }
 
   return (
-    <li className="space-y-3 rounded-xl border bg-card p-4">
+    <li className="space-y-3 surface p-4">
       <div className="min-w-0">
-        <p className="font-display font-semibold">{r.person.name || "—"}</p>
+        <p className="font-display font-bold uppercase tracking-tight">{r.person.name || "—"}</p>
         <p className="break-all text-sm text-muted-foreground">{r.person.email}</p>
         <p className="text-xs text-muted-foreground">{formatDate(r.createdAt, true)}</p>
       </div>
@@ -186,7 +186,7 @@ function TicketFinder({ personId, fallbackRole }: { personId: string; fallbackRo
         (found.length === 0 ? (
           <p className="text-sm text-muted-foreground">{copy.noTicketFound}</p>
         ) : (
-          <ul className="divide-y rounded-xl border text-sm">
+          <ul className="divide-y rounded-2xl border text-sm">
             {found.map((t) => (
               <li
                 key={t.attendeeId}

@@ -72,7 +72,9 @@ function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-6xl font-bold">{notFound.title}</h1>
+        <h1 className="font-display text-6xl font-bold uppercase tracking-tight">
+          {notFound.title}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">{notFound.body}</p>
         <Link to="/" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
           {notFound.back}
