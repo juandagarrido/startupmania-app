@@ -21,7 +21,7 @@ Requirement IDs below (PLAT-, PROF-, EXPO-, ADM-, INPUT-) refer to that doc.
   text, ring = coral-deep) and adds `surface` (the site's card) and `page-title` (bold uppercase
   display heading). Buttons are pills (coral-deep primary, ink `secondary`), inputs have the
   site's thick soft border. Logo (`src/assets/startup-mania-logo.png`, the site's wordmark,
-  resized; light gray brackets recolored from the dark-bracket file until the original arrives) in the header and on sign-in; `SiteFooter` = the site's Chicago skyline over an ink band
+  trimmed and resized to 800px) in the header and on sign-in; `SiteFooter` = the site's Chicago skyline over an ink band
   (in the page flow, not fixed). App icons in `public/` were already the SM3 mark.
 - shadcn/ui components in `src/components/ui` (copied from the site; same `components.json`).
 - Supabase: Postgres + Auth. Schema is namespaced under `portal.*` (`supabase/migrations`).

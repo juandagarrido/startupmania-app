@@ -68,7 +68,7 @@ function SignIn() {
                 src={logo}
                 alt={brand.product}
                 width={800}
-                height={207}
+                height={188}
                 className="h-auto w-full"
               />
             </h1>
