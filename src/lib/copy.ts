@@ -290,15 +290,27 @@ export const providerForm = {
   intro: "Tell founders what you offer. We review every listing before it goes live.",
   statusPending: "Waiting for review",
   statusPendingBody: "We'll let you know when it's live. You can keep editing.",
-  // DRAFT — unpaid listing: pay in Bevy. Bevy masks emails, so the app matches the payment to
-  // this email (within a day); a different email waits for an organizer to confirm.
+  // DRAFT — unpaid listing. Listings are paid by invoice (Brittany, Dec 13): an organizer sends it
+  // from Bevy by hand, the provider pays and taps "I've paid", an organizer confirms and publishes.
+  invoiceNextTitle: "Next: your invoice",
+  invoiceNextBody:
+    "We'll email an invoice for your listing to this address. It goes live once the invoice is paid.",
+  invoiceSentTitle: (date: string) => `Invoice sent ${date}`,
+  invoiceSentBody:
+    "Check this inbox (and spam) for it. Tell us when you've paid and we'll confirm it and put " +
+    "your listing live.",
+  invoicePaidCta: "I've paid",
+  invoiceSaidPaid: (date: string) =>
+    `Thanks. You told us you paid on ${date}. We're confirming it.`,
+  invoicePaidError: "Couldn't save that. Try again.",
+  // Only with a payment link set in /admin → Expo (a Bevy listing ticket): Bevy masks emails, so
+  // the app matches the payment to this email; a different email waits for an organizer.
   payTitle: "Pay for your listing",
   payBody:
     "Buy the listing ticket in Bevy with this email address. Within a day the payment shows " +
     "up here, and we review your listing.",
   payPrices: "Directory listing $250 · Directory + matching $1,200 (early) / $2,000",
   payCta: "Pay in Bevy",
-  payNoLink: "We'll email you the payment link.",
   payOtherEmail: "Paid with a different email?",
   payOtherEmailHint: "Tell us the email you used in Bevy and we'll match the payment by hand.",
   payOtherEmailLabel: "Email you paid with",
@@ -427,9 +439,21 @@ export const admin = {
 
   // Listings (was the whole page in step 5)
   listingsIntro:
-    'Publish once it looks right and is paid. "Paid" comes from a confirmed Bevy ticket.',
+    "New listing: send the invoice from Bevy (submit them as a partner, with the amount for " +
+    "their listing type), then mark it sent here. Mark it paid once the payment is confirmed, " +
+    "then publish.",
   paid: "Paid",
-  notPaid: "No payment found",
+  notPaid: "No payment recorded",
+  toInvoice: "Needs an invoice",
+  invoiced: (date: string) => `Invoiced ${date}`,
+  saysPaid: (date: string) => `Says they paid ${date}`,
+  invoiceLevelChanged: (invoiced: string, now: string) =>
+    `Invoiced as "${invoiced}", but the listing now says "${now}".`,
+  markInvoiceSent: "Invoice sent",
+  markPaid: "Mark paid",
+  undoInvoice: "Undo invoice",
+  undoPayment: "Undo payment",
+  confirmUndoPayment: "Undo this payment? The listing goes back to invoiced.",
   paidTicket: (ticket: string) => `Paid: ${ticket}`,
   paidNoListing: "Paid in Bevy, no listing yet",
   paidNoListingIntro:
@@ -527,8 +551,10 @@ export const admin = {
   closedSince: (date: string) => `Closed since ${date}.`,
   save: "Save",
   clear: "Clear date",
-  ticketUrl: "Bevy link for the listing ticket",
-  ticketUrlHint: 'Providers see a "Pay in Bevy" button with this link until their listing is paid.',
+  ticketUrl: "Bevy link for a listing ticket",
+  ticketUrlHint:
+    'Leave empty while listings are paid by invoice. With a link, providers see a "Pay in Bevy" ' +
+    "button instead of the invoice steps.",
   ticketUrlInvalid: "Use a full https:// link.",
   suggestions: "Provider suggestions",
   suggestionsIntro: "Providers founders suggested (outreach leads).",

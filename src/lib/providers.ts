@@ -138,15 +138,17 @@ export type ProviderPayment = {
   name: string;
   ticket: string | null;
   importedAt: string;
+  /** "invoice:<provider id>" when an organizer marked the invoice paid; a Bevy attendee id otherwise. */
+  sourceRef: string;
 };
 
-/** Paid Expo listings, from confirmed Bevy tickets (admins read all, through RLS). */
+/** Paid Expo listings: invoices marked paid, or confirmed Bevy tickets (admins read all, through RLS). */
 export const adminProviderPaymentsQuery = queryOptions({
   queryKey: ["admin_provider_payments"],
   queryFn: async (): Promise<ProviderPayment[]> => {
     const { data, error } = await supabase
       .from("provider_payments")
-      .select("id, email, first_name, last_name, ticket, imported_at")
+      .select("id, email, first_name, last_name, ticket, imported_at, source_ref")
       .order("imported_at", { ascending: false });
     if (error) throw error;
     return data.map((p) => ({
@@ -155,9 +157,74 @@ export const adminProviderPaymentsQuery = queryOptions({
       name: [p.first_name, p.last_name].filter(Boolean).join(" "),
       ticket: p.ticket,
       importedAt: p.imported_at,
+      sourceRef: p.source_ref,
     }));
   },
 });
+
+export type ProviderInvoice = {
+  providerId: string;
+  /** The level the invoice was for (the listing's level when it was sent). */
+  level: ProviderLevel;
+  sentAt: string;
+  /** When the provider tapped "I've paid", if they did. Organizers still confirm. */
+  saidPaidAt: string | null;
+};
+
+type InvoiceRow = Database["portal"]["Tables"]["provider_invoices"]["Row"];
+const toInvoice = (i: Pick<InvoiceRow, "provider_id" | "level" | "sent_at" | "said_paid_at">) => ({
+  providerId: i.provider_id,
+  level: i.level,
+  sentAt: i.sent_at,
+  saidPaidAt: i.said_paid_at,
+});
+
+/**
+ * Listings are paid by invoice, sent by hand from Bevy, so the app only tracks them
+ * (portal.provider_invoices). Organizers read their world's, through RLS.
+ */
+export const adminProviderInvoicesQuery = queryOptions({
+  queryKey: ["admin_provider_invoices"],
+  queryFn: async (): Promise<ProviderInvoice[]> => {
+    const { data, error } = await supabase
+      .from("provider_invoices")
+      .select("provider_id, level, sent_at, said_paid_at");
+    if (error) throw error;
+    return data.map(toInvoice);
+  },
+});
+
+/** The payment recorded for a listing: its own invoice first, else one for its contact email. */
+export function paymentFor(provider: AdminProvider, payments: ProviderPayment[]) {
+  const email = provider.contactEmail.toLowerCase();
+  return (
+    payments.find((pay) => pay.sourceRef === `invoice:${provider.id}`) ??
+    payments.find((pay) => pay.email.toLowerCase() === email) ??
+    null
+  );
+}
+
+/** Unpublished, unpaid listings an organizer has to act on: no invoice yet, or the provider says they paid. */
+export function listingsToInvoice(
+  providers: AdminProvider[],
+  payments: ProviderPayment[],
+  invoices: ProviderInvoice[],
+) {
+  return providers.filter((p) => {
+    if (p.publishedAt || paymentFor(p, payments)) return false;
+    const invoice = invoices.find((i) => i.providerId === p.id);
+    return !invoice || invoice.saidPaidAt !== null;
+  });
+}
+
+/** Organizer action: track a listing's invoice. "sent" after "paid" undoes the payment; "none" clears both. */
+export async function setListingInvoice(providerId: string, status: "none" | "sent" | "paid") {
+  const { error } = await supabase.rpc("admin_set_listing_invoice", {
+    p_provider: providerId,
+    p_status: status,
+  });
+  if (error) throw error;
+}
 
 /** Organizer action: publish (grants the provider role) or unpublish (revokes it). */
 export async function setProviderPublished(providerId: string, published: boolean) {
@@ -239,7 +306,28 @@ export async function setMyPaymentEmail(email: string) {
   return error.code === "22023" ? ("invalid" as const) : ("other" as const);
 }
 
-/** Has a Bevy listing payment been matched to this login's email? (RLS: own rows only.) */
+/** This provider's invoice, once an organizer sent it (organizers read others' too: keep it to this listing). */
+export const myInvoiceQuery = (providerId: string) =>
+  queryOptions({
+    queryKey: ["my_invoice", providerId],
+    queryFn: async (): Promise<ProviderInvoice | null> => {
+      const { data, error } = await supabase
+        .from("provider_invoices")
+        .select("provider_id, level, sent_at, said_paid_at")
+        .eq("provider_id", providerId)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? toInvoice(data) : null;
+    },
+  });
+
+/** The provider's "I've paid": the chapter gets no payment notice, so this is how organizers hear. */
+export async function markMyInvoicePaid() {
+  const { error } = await supabase.rpc("mark_my_invoice_paid");
+  if (error) throw error;
+}
+
+/** Is a payment recorded for this login's email (invoice marked paid, or a Bevy ticket)? (RLS: own rows only.) */
 export const myListingPaidQuery = (personId: string, email: string) =>
   queryOptions({
     queryKey: ["my_listing_paid", personId],

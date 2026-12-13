@@ -10,6 +10,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/use-me";
 import { adminBevyMatchesQuery, adminRequestsQuery } from "@/lib/admin";
 import { admin as copy } from "@/lib/copy";
+import {
+  adminProviderInvoicesQuery,
+  adminProviderPaymentsQuery,
+  adminProvidersQuery,
+  listingsToInvoice,
+} from "@/lib/providers";
 
 const TABS = ["people", "listings", "requests", "bevy", "expo"] as const;
 type Tab = (typeof TABS)[number];
@@ -48,7 +54,15 @@ function AdminTabs({ demo }: { demo: boolean }) {
   const { data: requests = [] } = useQuery(adminRequestsQuery);
   const waiting = requests.filter((r) => r.status === "pending").length;
   const { data: matches = [] } = useQuery({ ...adminBevyMatchesQuery, enabled: !demo });
-  const counts: Partial<Record<Tab, number>> = { requests: waiting, bevy: matches.length };
+  // Listings that need an organizer: no invoice yet, or the provider says they paid.
+  const { data: providers = [] } = useQuery(adminProvidersQuery);
+  const { data: payments = [] } = useQuery(adminProviderPaymentsQuery);
+  const { data: invoices = [] } = useQuery(adminProviderInvoicesQuery);
+  const counts: Partial<Record<Tab, number>> = {
+    listings: listingsToInvoice(providers, payments, invoices).length,
+    requests: waiting,
+    bevy: matches.length,
+  };
 
   return (
     <Tabs value={tab} onValueChange={(t) => navigate({ search: { tab: t as Tab }, replace: true })}>

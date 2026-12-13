@@ -19,6 +19,8 @@ import {
   type ProviderLevel,
   type ProviderProfile,
   looksLikeUrl,
+  markMyInvoicePaid,
+  myInvoiceQuery,
   myListingPaidQuery,
   myPaymentEmailQuery,
   myProviderQuery,
@@ -63,7 +65,11 @@ function ProviderLoader({ me, personId }: { me: Me; personId: string }) {
         <>
           {provider && <Status publishedAt={provider.publishedAt} />}
           {provider && !provider.publishedAt && (
-            <PayStep personId={personId} email={me.person?.email ?? me.email} />
+            <PayStep
+              personId={personId}
+              providerId={provider.id}
+              email={me.person?.email ?? me.email}
+            />
           )}
           <ProviderEditor me={me} personId={personId} provider={provider ?? null} />
         </>
@@ -91,14 +97,27 @@ function Status({ publishedAt }: { publishedAt: string | null }) {
 }
 
 /**
- * Unpublished listing: pay in Bevy. Bevy masks emails, so the daily pull matches the payment to
- * this login's email (clear cases on their own, the rest by an organizer); until then we show the
- * pay link, plus a field for the email they paid with if it's a different one.
+ * Unpublished listing: how it gets paid. Listings are paid by invoice, sent by hand from Bevy, so
+ * this shows where the invoice stands (coming → sent → "I've paid" → payment received); the
+ * organizers hear about a payment only through "I've paid". With a payment link set in /admin →
+ * Expo (a Bevy listing ticket) it shows that link instead, plus a field for the email they paid
+ * with if it's a different one (Bevy masks emails, so the app matches payments by email).
  */
-function PayStep({ personId, email }: { personId: string; email: string }) {
+function PayStep({
+  personId,
+  providerId,
+  email,
+}: {
+  personId: string;
+  providerId: string;
+  email: string;
+}) {
+  const queryClient = useQueryClient();
   const { data: paid, isPending } = useQuery(myListingPaidQuery(personId, email));
+  const invoice = useQuery(myInvoiceQuery(providerId));
   const { data: url } = useQuery(providerTicketUrlQuery);
-  if (isPending) return null;
+  const [busy, setBusy] = useState(false);
+  if (isPending || invoice.isPending) return null;
   if (paid) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -107,29 +126,67 @@ function PayStep({ personId, email }: { personId: string; email: string }) {
       </p>
     );
   }
+
+  async function saidPaid() {
+    setBusy(true);
+    try {
+      await markMyInvoicePaid();
+      await queryClient.invalidateQueries({ queryKey: myInvoiceQuery(providerId).queryKey });
+    } catch (e) {
+      console.error(e);
+      toast.error(copy.invoicePaidError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sent = invoice.data ?? null;
   return (
     <div className="flex gap-3 rounded-2xl border border-coral/40 bg-coral/5 p-4">
       <CreditCard className="mt-0.5 size-5 shrink-0 text-coral-deep" />
-      <div className="min-w-0 space-y-2">
-        <p className="text-sm font-medium">{copy.payTitle}</p>
-        <p className="text-sm text-muted-foreground">{copy.payBody}</p>
-        <p className="break-all text-sm font-medium">{email}</p>
-        <p className="text-xs text-muted-foreground">{copy.payPrices}</p>
-        {url ? (
+      {sent ? (
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm font-medium">{copy.invoiceSentTitle(formatDay(sent.sentAt))}</p>
+          <p className="text-sm text-muted-foreground">{copy.invoiceSentBody}</p>
+          <p className="break-all text-sm font-medium">{email}</p>
+          {sent.saidPaidAt ? (
+            <p className="text-sm text-muted-foreground">
+              {copy.invoiceSaidPaid(formatDay(sent.saidPaidAt))}
+            </p>
+          ) : (
+            <Button size="sm" disabled={busy} onClick={saidPaid}>
+              {copy.invoicePaidCta}
+            </Button>
+          )}
+        </div>
+      ) : url ? (
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm font-medium">{copy.payTitle}</p>
+          <p className="text-sm text-muted-foreground">{copy.payBody}</p>
+          <p className="break-all text-sm font-medium">{email}</p>
+          <p className="text-xs text-muted-foreground">{copy.payPrices}</p>
           <Button asChild size="sm">
             <a href={url} target="_blank" rel="noopener noreferrer">
               {copy.payCta}
               <ExternalLink className="size-3.5" />
             </a>
           </Button>
-        ) : (
-          <p className="text-sm text-muted-foreground">{copy.payNoLink}</p>
-        )}
-        <OtherPaymentEmail personId={personId} />
-      </div>
+          <OtherPaymentEmail personId={personId} />
+        </div>
+      ) : (
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm font-medium">{copy.invoiceNextTitle}</p>
+          <p className="text-sm text-muted-foreground">{copy.invoiceNextBody}</p>
+          <p className="break-all text-sm font-medium">{email}</p>
+          <p className="text-xs text-muted-foreground">{copy.payPrices}</p>
+        </div>
+      )}
     </div>
   );
 }
+
+const formatDay = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 /** "Paid with a different email?": saved per listing, matched for an organizer to confirm. */
 function OtherPaymentEmail({ personId }: { personId: string }) {
