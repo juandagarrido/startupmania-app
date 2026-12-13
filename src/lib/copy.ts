@@ -24,8 +24,14 @@ export const signIn = {
 
 export const appShell = {
   name: "Startup Mania",
+  home: "Startup Mania home",
   signOut: "Sign out",
   demoRibbon: "Demo account: sample data only.",
+};
+
+export const footer = {
+  label: "Startup Mania 3",
+  line: "Startup Mania 3 · Chicago · March 23–25, 2027",
 };
 
 // DRAFT — signed in, but no active entitlement (or the login couldn't be matched to a person).

@@ -1,6 +1,8 @@
 import { Link, Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 
+import logo from "@/assets/startup-mania-logo.png";
 import { RequestAccess } from "@/components/access/request-access";
+import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { meQueryOptions, useMe } from "@/hooks/use-me";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,41 +52,54 @@ function AppLayout() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
-      {/* Phone: brand + sign out on top, nav on its own row. Wider: one row. */}
-      <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2">
-        <span className="whitespace-nowrap font-display text-xl font-bold uppercase leading-none tracking-tight text-ink">
-          {appShell.name}
-        </span>
-        {links.length > 0 && (
-          <nav className="order-last flex basis-full flex-wrap gap-x-5 gap-y-1 sm:order-none sm:flex-1 sm:basis-auto">
-            {links.map(([to, label]) => (
-              <Link
-                key={to}
-                to={to}
-                className={`${navLink} data-[status=active]:text-ink data-[status=active]:underline data-[status=active]:decoration-coral data-[status=active]:decoration-2 data-[status=active]:underline-offset-[6px]`}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
+    <div className="flex min-h-screen flex-col">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        {/* Phone: logo + sign out on top, nav on its own row. Wider: one row. */}
+        <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-2">
+          <Link
+            to="/home"
+            aria-label={appShell.home}
+            className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep"
+          >
+            <img
+              src={logo}
+              alt={appShell.name}
+              width={800}
+              height={207}
+              className="h-10 w-auto sm:h-12"
+            />
+          </Link>
+          {links.length > 0 && (
+            <nav className="order-last flex basis-full flex-wrap gap-x-5 gap-y-1 sm:order-none sm:flex-1 sm:basis-auto">
+              {links.map(([to, label]) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`${navLink} data-[status=active]:text-ink data-[status=active]:underline data-[status=active]:decoration-coral data-[status=active]:decoration-2 data-[status=active]:underline-offset-[6px]`}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <button className={navLink} onClick={signOut}>
+            {appShell.signOut}
+          </button>
+        </header>
+        {me?.person?.isDemo && (
+          <p className="rounded-lg border border-dashed px-3 py-2 text-center text-xs text-muted-foreground">
+            {appShell.demoRibbon}
+          </p>
         )}
-        <button className={navLink} onClick={signOut}>
-          {appShell.signOut}
-        </button>
-      </header>
-      {me?.person?.isDemo && (
-        <p className="rounded-lg border border-dashed px-3 py-2 text-center text-xs text-muted-foreground">
-          {appShell.demoRibbon}
-        </p>
-      )}
-      <main className="flex-1 py-4">
-        {hasAccess || openPage ? (
-          <Outlet />
-        ) : (
-          <NoAccess email={email} personId={me?.person?.id ?? null} />
-        )}
-      </main>
+        <main className="flex-1 pb-12 pt-4">
+          {hasAccess || openPage ? (
+            <Outlet />
+          ) : (
+            <NoAccess email={email} personId={me?.person?.id ?? null} />
+          )}
+        </main>
+      </div>
+      <SiteFooter />
     </div>
   );
 }
