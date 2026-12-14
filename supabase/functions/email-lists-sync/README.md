@@ -48,9 +48,11 @@ What it does to Resend:
    add a Vault secret named `email_lists_sync_url`.
 4. Apply the migration. The first run creates the segments and loads everyone.
 
-Not verified against the live API yet (resend.com wasn't reachable where this was built): paths
-and fields come from Resend's SDK (v6.44); the behavior was tested against a stand-in. After the
-first live run, compare the counts in `/admin` → Emails with the segments in Resend.
+Live since Dec 14. The nine lists need a paid Resend plan: on the free plan the run stops at
+"Your plan includes 3 segments" and loads nobody; it retries every 10 minutes and finishes by
+itself once the plan allows nine segments. Paths and fields come from Resend's SDK (v6.44) and
+were tested against a stand-in; live, only the segment calls have run so far. After the first run
+that loads contacts, compare the counts in `/admin` → Emails with the segments in Resend.
 
 Check what's waiting: `select * from portal_private.email_contacts_pending();`
 Check what failed: `select email, error, failed_at from portal_private.email_contacts where failed_at is not null;`

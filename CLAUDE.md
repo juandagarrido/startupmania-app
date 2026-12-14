@@ -134,8 +134,8 @@ Admin (minimum slice of ADM-01…04)
    `/admin` (admins) or `select portal_private.set_provider_published('<id>', true)` in the SQL
    editor; sets `published_at` + grants `provider` (source `manual`, ref `provider:<id>`).
    Payment-agnostic ("Paid" = an invoice marked paid, or a confirmed Bevy listing ticket, step 8).
-   **Listing invoices (Brittany, Dec 13; migration `20261213000000_provider_invoices`, built Dec 13,
-   not yet applied to live):** listings are paid by Bevy invoice, not a ticket: a hidden Bevy event
+   **Listing invoices (Brittany, Dec 13; migration `20261213000000_provider_invoices`, applied to
+   live Dec 14, recorded as `20261214033705`):** listings are paid by Bevy invoice, not a ticket: a hidden Bevy event
    pays out only after the event closes, an invoice as it's paid. The invoice is made by hand (an
    organizer submits the provider as a sponsor/partner in the Bevy dashboard with the amount; Bevy
    emails it, Raj cc'd; the payment notice goes to HQ finance, not the chapter, and Raj asks HQ to
@@ -179,7 +179,7 @@ Admin (minimum slice of ADM-01…04)
    email goes out; `matches.requested_at`). Tiers (Brittany, Dec 9): directory $250 = founders
    find you and ask; matching $1,200/$2,000 = also auto-matched into every relevant founder's
    inbox. No daily cap on intro emails (Juanda, Dec 14; migration
-   `20261214100000_intro_emails_no_cap`, not applied to live yet, removes the Dec 12
+   `20261214100000_intro_emails_no_cap`, applied to live Dec 14, recorded as `20261214033713`, removes the Dec 12
    `intro_emails_daily_cap` setting of 60): 25 per run, every waiting intro goes. The intro email follows
    Brittany's template (HTML + text in `copy.ts`): one-liner (else the start of the Airtable
    description), "At Startup Mania" status, LinkedIn or website, footer "Created by Inciteful"
@@ -250,8 +250,12 @@ Admin (minimum slice of ADM-01…04)
    attendee); the startup link is a `memberships` row added when the competing founder approves
    (PROF-08, later, with startup profiles), for any ticket type.
 9. Email lists by role, in Resend (Brittany OK'd Resend over Mailchimp Dec 13; built Dec 14,
-   migration `20261214000000_email_lists`, function `email-lists-sync`; **not applied or deployed
-   yet**). Organizers write and send newsletters in Resend's editor (broadcasts); the app only
+   migration `20261214000000_email_lists` applied to live Dec 14, recorded as `20261214033712`;
+   function `email-lists-sync` v1 deployed Dec 14, JWT check off). **Blocked on the Resend plan:**
+   the first live run (Dec 14) stopped at "Your plan includes 3 segments" after making Applicants
+   and Competing startups; nobody is in Resend yet (60 waiting). It retries every 10 min and
+   finishes by itself once the account is on a paid plan; until then `/admin` → Emails shows the
+   red box. Organizers write and send newsletters in Resend's editor (broadcasts); the app only
    keeps one Resend segment per list filled: Applicants, Competing startups, Startup teammates
    (guest pass), Attendees, Providers (live listing), Providers (listing not live: no role, so
    their own list), Investors, Judges, Organizers. Real people only. The DB says who is out of date
@@ -261,10 +265,11 @@ Admin (minimum slice of ADM-01…04)
    "unsubscribed"; segments organizers make by hand are untouched; a rejected address retries
    hourly; a key/account problem stops the run. `/admin` → Emails (real organizers only): lists
    with counts, sync state (red box when failing), "Sync now", link to Resend. Needs a
-   Full access Resend key: it uses `RESEND_LISTS_API_KEY` if set, else `RESEND_API_KEY` (the
-   intro emails' key, which Juanda switched to Full access Dec 14: confirm it's that one). Paths/fields come from Resend's SDK and were tested
-   against a stand-in, not the live API (resend.com wasn't reachable from the build session):
-   after the first live run, compare counts with Resend. Setup:
+   Full access Resend key: it uses `RESEND_LISTS_API_KEY` if set (set Dec 14, a new Full access
+   key; listing and creating segments works with it), else `RESEND_API_KEY` (the intro emails'
+   key, Sending access). Paths/fields come from Resend's SDK and were tested against a stand-in;
+   live, only the segment calls have run so far (resend.com wasn't reachable from the build
+   session): after the first run that pushes contacts, compare counts with Resend. Setup:
    `supabase/functions/email-lists-sync/README.md`.
    Next (Juanda, Dec 14): push notifications in the same tab, MVP = an organizer sends one by hand
    to a list (web push; iPhones only after "Add to Home Screen"). Not started. No walkthrough
