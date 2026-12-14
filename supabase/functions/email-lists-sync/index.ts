@@ -15,8 +15,9 @@
 //
 // Called by pg_cron every 10 minutes while something is pending, and by "Sync now" in /admin →
 // Emails, with the shared secret (x-sync-secret: SYNC_SECRET). Deploy with JWT verification off.
-// Secrets: SYNC_SECRET, RESEND_API_KEY (a Full access key: a Sending access key can't manage
-// contacts). SUPABASE_DB_URL is provided.
+// Secrets: SYNC_SECRET, RESEND_LISTS_API_KEY (a Full access key of its own: the RESEND_API_KEY the
+// emails are sent with is Sending access only, which can't manage contacts, and stays that way).
+// SUPABASE_DB_URL is provided.
 
 import postgres from "npm:postgres@3.4.5";
 
@@ -29,6 +30,8 @@ const API = (Deno.env.get("RESEND_API_URL") ?? "https://api.resend.com").replace
 // Pause between calls. Resend allows a few requests per second per team, shared with the emails
 // the app sends; a 429 is retried after the wait Resend asks for.
 const GAP_MS = Number(Deno.env.get("RESEND_GAP_MS") ?? 300);
+// Its own Full access key; falls back to the sending key (which Resend refuses if it's send-only).
+const apiKey = () => Deno.env.get("RESEND_LISTS_API_KEY") ?? Deno.env.get("RESEND_API_KEY");
 
 type List = { key: string; name: string; resend_id: string | null };
 type Pending = {
@@ -78,23 +81,22 @@ class ResendError extends Error {
 function explain(e: unknown) {
   if (!(e instanceof ResendError)) return `Couldn't reach Resend: ${String(e)}`;
   if (e.code === "restricted_api_key")
-    return "The Resend API key can only send emails. Lists need a Full access key (Resend → API Keys), saved as the RESEND_API_KEY function secret.";
+    return "The Resend API key can only send emails. Lists need a Full access key (Resend → API Keys), saved as the RESEND_LISTS_API_KEY function secret.";
   if (e.status === 401 || e.status === 403)
-    return `Resend refused the API key (${e.code}). Check the RESEND_API_KEY function secret.`;
+    return `Resend refused the API key (${e.code}). Check the RESEND_LISTS_API_KEY function secret.`;
   if (e.status === 429) return `Resend's limit was reached (${e.code}). The next run continues.`;
   return e.message;
 }
 
 let lastCall = 0;
 async function resend<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const apiKey = Deno.env.get("RESEND_API_KEY")!;
   for (let attempt = 0; ; attempt++) {
     const wait = lastCall + GAP_MS - Date.now();
     if (wait > 0) await sleep(wait);
     lastCall = Date.now();
     const res = await fetch(API + path, {
       method,
-      headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      headers: { Authorization: `Bearer ${apiKey()}`, "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
@@ -206,7 +208,7 @@ async function syncContact(c: Pending, ids: Map<string, string>): Promise<string
 }
 
 async function syncPending() {
-  if (!Deno.env.get("RESEND_API_KEY")) return { skipped: "RESEND_API_KEY not set" };
+  if (!apiKey()) return { skipped: "RESEND_LISTS_API_KEY not set" };
   const started = Date.now();
   let synced = 0;
   let failed = 0;
