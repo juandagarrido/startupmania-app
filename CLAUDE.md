@@ -261,8 +261,8 @@ Admin (minimum slice of ADM-01…04)
    "unsubscribed"; segments organizers make by hand are untouched; a rejected address retries
    hourly; a key/account problem stops the run. `/admin` → Emails (real organizers only): lists
    with counts, sync state (red box when failing), "Sync now", link to Resend. Needs a
-   Full access Resend key of its own in the function secret `RESEND_LISTS_API_KEY` (the two existing
-   keys are Sending access and stay so). Paths/fields come from Resend's SDK and were tested
+   Full access Resend key: it uses `RESEND_LISTS_API_KEY` if set, else `RESEND_API_KEY` (the
+   intro emails' key, which Juanda switched to Full access Dec 14: confirm it's that one). Paths/fields come from Resend's SDK and were tested
    against a stand-in, not the live API (resend.com wasn't reachable from the build session):
    after the first live run, compare counts with Resend. Setup:
    `supabase/functions/email-lists-sync/README.md`.

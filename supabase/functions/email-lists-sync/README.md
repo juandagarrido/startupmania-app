@@ -36,12 +36,12 @@ What it does to Resend:
 
 ## Setup
 
-1. A Resend key of its own. The keys the app sends with are "Sending access" (checked Dec 14),
-   which can't manage contacts, and they stay that way. In Resend → API Keys create
-   `startupmania-supabase-email-lists` with **Full access**, and save it as the function secret
-   `RESEND_LISTS_API_KEY` (Supabase → Edge Functions → Secrets). Without it the function falls
-   back to `RESEND_API_KEY` and `/admin` → Emails says the key can only send. `SYNC_SECRET`
-   already exists.
+1. A Resend key with **Full access** ("Sending access" can't manage contacts). The function uses
+   the secret `RESEND_LISTS_API_KEY` if it exists, else `RESEND_API_KEY` (the intro emails' key,
+   `startupmania-supabase-intro-emails` in Resend). Either change that key's permission to Full
+   access in Resend → API Keys (nothing to redeploy), or keep it send-only and add a separate
+   Full access key as `RESEND_LISTS_API_KEY`. `/admin` → Emails says so if the key can only send.
+   `SYNC_SECRET` already exists.
 2. Deploy with JWT verification off (only the database calls it, with the shared secret):
    `npx supabase functions deploy email-lists-sync --no-verify-jwt --project-ref nypoyjirtyqrjfhdgbho`
 3. No Vault entry needed: the URL is derived from `expo_intro_emails_url`. To point it elsewhere,
