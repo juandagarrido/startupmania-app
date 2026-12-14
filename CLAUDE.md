@@ -85,7 +85,9 @@ Admin (minimum slice of ADM-01…04)
 - See people, roles, payment source; grant/revoke entitlements manually; connect people ↔ orgs;
   set `expo_match_close_at`; list providers with zero matches; list provider suggestions.
 - Admin = `admin` entitlement for now. Configurable roles (ADM-01) later. First admin: Juanda
-  (`manual`, granted Nov 12). Who holds what: `/admin` → People.
+  (`manual`, granted Nov 12); Brittany since Dec 14 (her Gmail account). Who holds what:
+  `/admin` → People. `.claude/settings.json` lets Claude sessions run SQL on the live project
+  without asking each time (Juanda, Dec 14); migrations and function deploys still ask.
 
 ## Build order
 
