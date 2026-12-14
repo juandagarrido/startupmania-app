@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { BevyTab } from "@/components/admin/bevy-tab";
+import { EmailsTab } from "@/components/admin/emails-tab";
 import { ExpoTab } from "@/components/admin/expo-tab";
 import { ListingsTab } from "@/components/admin/listings-tab";
 import { PeopleTab } from "@/components/admin/people-tab";
@@ -17,14 +18,14 @@ import {
   listingsToInvoice,
 } from "@/lib/providers";
 
-const TABS = ["people", "listings", "requests", "bevy", "expo"] as const;
+const TABS = ["people", "listings", "requests", "bevy", "emails", "expo"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
  * Organizer tools (build step 7). The DB enforces admin-only on every action
  * (portal_private.assert_admin) and admin-only reads through RLS; this page just hides itself.
- * A demo organizer only ever sees demo rows (RLS); Bevy tickets and the close date are the real
- * world, so they're hidden for them (and refused by the DB).
+ * A demo organizer only ever sees demo rows (RLS); Bevy tickets, email lists and the close date
+ * are the real world, so they're hidden for them (and refused by the DB).
  */
 export const Route = createFileRoute("/_authed/admin")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } =>
@@ -49,7 +50,7 @@ function AdminPage() {
 
 function AdminTabs({ demo }: { demo: boolean }) {
   const { tab = "people" } = Route.useSearch();
-  const tabs = demo ? TABS.filter((t) => t !== "bevy") : TABS;
+  const tabs = demo ? TABS.filter((t) => t !== "bevy" && t !== "emails") : TABS;
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: requests = [] } = useQuery(adminRequestsQuery);
   const waiting = requests.filter((r) => r.status === "pending").length;
@@ -90,6 +91,11 @@ function AdminTabs({ demo }: { demo: boolean }) {
       {!demo && (
         <TabsContent value="bevy" className="pt-4">
           <BevyTab />
+        </TabsContent>
+      )}
+      {!demo && (
+        <TabsContent value="emails" className="pt-4">
+          <EmailsTab />
         </TabsContent>
       )}
       <TabsContent value="expo" className="pt-4">

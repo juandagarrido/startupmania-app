@@ -863,6 +863,26 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_email_lists: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          in_resend: number;
+          key: string;
+          name: string;
+          people: number;
+        }[];
+      };
+      admin_email_sync_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          failing: number;
+          last_error: string;
+          last_run_at: string;
+          last_run_ok: boolean;
+          last_success_at: string;
+          pending: number;
+        }[];
+      };
       admin_grant_role: {
         Args: { p_person: string; p_role: Database["portal"]["Enums"]["role"] };
         Returns: string;
@@ -884,6 +904,7 @@ export type Database = {
         Returns: string;
       };
       admin_set_provider_ticket_url: { Args: { p_url: string }; Returns: undefined };
+      admin_sync_email_lists: { Args: Record<PropertyKey, never>; Returns: boolean };
       admin_sync_status: {
         Args: Record<PropertyKey, never>;
         Returns: {

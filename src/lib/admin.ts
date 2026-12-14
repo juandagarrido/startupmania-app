@@ -511,3 +511,61 @@ export const syncStatusQuery = queryOptions({
     };
   },
 });
+
+// ---------------------------------------------------------------------------
+// Email lists (real organizers only). One Resend segment per list, filled from roles by the
+// email-lists-sync function; organizers write and send in Resend.
+// ---------------------------------------------------------------------------
+export type EmailList = {
+  key: string;
+  name: string;
+  /** People who belong on the list right now. */
+  people: number;
+  /** How many of them Resend has so far. */
+  inResend: number;
+};
+
+export const adminEmailListsQuery = queryOptions({
+  queryKey: ["admin_email_lists"],
+  queryFn: async (): Promise<EmailList[]> => {
+    const { data, error } = await supabase.rpc("admin_email_lists");
+    if (error) throw error;
+    return data.map((l) => ({ key: l.key, name: l.name, people: l.people, inResend: l.in_resend }));
+  },
+});
+
+export type EmailSyncStatus = {
+  /** People whose lists in Resend are out of date. */
+  pending: number;
+  /** Addresses Resend rejected (retried hourly). */
+  failing: number;
+  lastRunAt: string | null;
+  lastRunOk: boolean | null;
+  lastError: string | null;
+  lastSuccessAt: string | null;
+};
+
+export const adminEmailSyncStatusQuery = queryOptions({
+  queryKey: ["admin_email_sync_status"],
+  queryFn: async (): Promise<EmailSyncStatus> => {
+    const { data, error } = await supabase.rpc("admin_email_sync_status");
+    if (error) throw error;
+    const r = data[0];
+    // The generator types nullable columns as non-null; treat them as possibly null.
+    return {
+      pending: r?.pending ?? 0,
+      failing: r?.failing ?? 0,
+      lastRunAt: r?.last_run_at ?? null,
+      lastRunOk: r?.last_run_ok ?? null,
+      lastError: r?.last_error ?? null,
+      lastSuccessAt: r?.last_success_at ?? null,
+    };
+  },
+});
+
+/** "Sync now": retries rejected addresses too. False when the sync couldn't be started. */
+export async function syncEmailLists(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("admin_sync_email_lists");
+  if (error) throw error;
+  return Boolean(data);
+}

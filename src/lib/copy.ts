@@ -373,6 +373,7 @@ export const admin = {
     listings: "Listings",
     requests: "Requests",
     bevy: "Bevy",
+    emails: "Emails",
     expo: "Expo",
   },
 
@@ -541,6 +542,30 @@ export const admin = {
   demoReset: "Reset demo data",
   demoResetDone: "Demo data reset.",
   demoRealOnly: "Close date, Bevy tickets and the payment link are for real accounts only.",
+
+  // DRAFT — Emails: lists by role, kept in Resend (Brittany, Dec 13). Emails are written and
+  // sent in Resend; this tab shows who is on each list and whether Resend is up to date.
+  emailsIntro:
+    "Write and send emails in Resend, and pick one of these lists as the audience. The lists " +
+    "fill themselves: when someone's role changes here, their lists follow within about 10 minutes.",
+  emailsWrite: "Write an email in Resend",
+  emailsRules:
+    "To change who's on a list, change their role in People, not in Resend. Lists you make " +
+    "yourself in Resend are left alone, and anyone who unsubscribed stays unsubscribed.",
+  emailsList: "List",
+  emailsPeople: "People",
+  emailsInResend: (n: number) => `${n} in Resend so far`,
+  emailsUpToDate: (date: string) => `Resend is up to date. Last sync ${date}.`,
+  emailsNever: "Not synced yet.",
+  emailsPending: (n: number) =>
+    `${n} ${n === 1 ? "person is" : "people are"} waiting to sync. It runs every 10 minutes.`,
+  emailsFailing: (since: string | null) =>
+    `The sync to Resend is failing${since ? ` (last success ${since})` : ""}. Lists there aren't updating.`,
+  emailsRejected: (n: number) =>
+    `Resend rejected ${n} ${n === 1 ? "address" : "addresses"}; it tries again every hour.`,
+  emailsSync: "Sync now",
+  emailsSyncStarted: "Sync started. Counts update in a minute or two.",
+  emailsSyncNotStarted: "Couldn't start the sync. It runs again within 10 minutes.",
 
   // Expo settings
   expoIntro: "After this, the directory closes and founders can't approve or decline.",

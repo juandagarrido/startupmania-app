@@ -248,6 +248,25 @@ Admin (minimum slice of ADM-01…04)
    Roles vs teams (agreed Nov 19): `guest` stays its own role (Day 2 only, fewer rights than
    attendee); the startup link is a `memberships` row added when the competing founder approves
    (PROF-08, later, with startup profiles), for any ticket type.
+9. Email lists by role, in Resend (Brittany OK'd Resend over Mailchimp Dec 13; built Dec 14,
+   migration `20261214000000_email_lists`, function `email-lists-sync`; **not applied or deployed
+   yet**). Organizers write and send newsletters in Resend's editor (broadcasts); the app only
+   keeps one Resend segment per list filled: Applicants, Competing startups, Startup teammates
+   (guest pass), Attendees, Providers (live listing), Providers (listing not live: no role, so
+   their own list), Investors, Judges, Organizers. Real people only. The DB says who is out of date
+   (`portal_private.email_contacts_pending()`: desired lists from roles vs what was last pushed,
+   `portal_private.email_contacts`, keyed by email); the function pushes a batch and reports back;
+   pg_cron every 10 min, only while something is pending. Never deletes a contact or writes
+   "unsubscribed"; segments organizers make by hand are untouched; a rejected address retries
+   hourly; a key/account problem stops the run. `/admin` → Emails (real organizers only): lists
+   with counts, sync state (red box when failing), "Sync now", link to Resend. Needs
+   `RESEND_API_KEY` to be a Full access key. Paths/fields come from Resend's SDK and were tested
+   against a stand-in, not the live API (resend.com wasn't reachable from the build session):
+   after the first live run, compare counts with Resend. Setup:
+   `supabase/functions/email-lists-sync/README.md`.
+   Next (Juanda, Dec 14): push notifications in the same tab, MVP = an organizer sends one by hand
+   to a list (web push; iPhones only after "Add to Home Screen"). Not started. Still owed to
+   Brittany: a walkthrough of sending from Resend.
 
 ## Demo world (built Nov 30, migration `20261130000000_demo_world.sql` applied to live Nov 30, recorded as `20261130154435`; seeded)
 
@@ -274,7 +293,10 @@ Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
 
 ## Hard constraints
 
-- No paid services. Supabase free tier, Resend free tier, free hosting.
+- No paid services, except Resend: build as if it's on the paid plan (Juanda, Dec 14), so no
+  free-tier workarounds there (segment count, contact count). Supabase free tier, free hosting.
+  The one Resend limit still set for the free tier is `portal.settings.intro_emails_daily_cap`
+  (60): raise it when the plan is upgraded.
 - Minimize vendors. Prefer DB triggers/functions over external schedulers where possible.
 - Investor ↔ founder connectivity is **not** v1 (Rob will raise it; it's Match Day, v2).
 - Keep copy in one place (`src/lib/copy.ts` once it exists) so the team can edit voice.
@@ -294,10 +316,9 @@ Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
   Brittany is open to another way if the money still arrives as it's paid.
 - **When applicants get the app link** (now, or Jan 15 to the accepted 64): waiting on the
   engagement plan; Brittany needs Raj's input. Onboarding emails stay off until then.
-- **Email lists and newsletters — Resend, not Mailchimp** (Brittany OK'd Dec 13, if HTML emails
-  can be made there). Not built: lists by role (competing startups, teammates, attendees,
-  providers) kept in sync from the app, and a walkthrough so Brittany sends without Juanda. The
-  Resend connector in Juanda's Claude sessions is Aldea's account, not Startup Mania's.
+- **Email lists and newsletters — Resend, not Mailchimp** (Brittany, Dec 13): built, see step 9.
+  The Resend connector in Juanda's Claude sessions is Aldea's account, not Startup Mania's; the
+  sync doesn't need it (it uses the function secret).
 - **Bevy ticket confirmation email** is a system email only HQ can edit, for every chapter. Ask HQ
   to add the app link? Undecided.
 - **Provider listing discount** for existing ticket holders (committee).
