@@ -12,8 +12,9 @@ calls this function right away through pg_net, after the approval commits. A pg_
 waiting **and** `intro_emails_enabled` is on. So nothing runs, and nothing is sent,
 until organizers switch it on. Approvals made while it's off are queued and go out once it's on.
 
-Limits: 25 per run, 60 per 24 hours (Resend free tier is 100/day and also carries sign-in codes).
-A failed send is retried up to 5 times, 10 minutes apart. Delivery log:
+Limits: 25 per run, no daily cap (removed Dec 14, migration `20261214100000_intro_emails_no_cap`:
+built as if Resend is on the paid plan; while it's on the free plan, Resend's own 100/day, shared
+with sign-in codes, is the limit). A failed send is retried up to 5 times, 10 minutes apart. Delivery log:
 `portal_private.intro_emails` (sent time, Resend id, attempts, last error).
 
 ## Setup (done Nov 30: deployed, secrets set, Vault entry added, switched on)

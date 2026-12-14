@@ -221,13 +221,10 @@ do $$ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- The daily cap is a setting
+-- The daily cap this migration added is gone (20261214100000_intro_emails_no_cap; tested there)
 -- ---------------------------------------------------------------------------
 do $$ begin
   assert (select count(*) from portal_private.pending_intro_emails(100)) = 4, 'four intros waiting';
-  update portal.settings set value = '2'::jsonb where key = 'intro_emails_daily_cap';
-  assert (select count(*) from portal_private.pending_intro_emails(100)) = 2, 'cap of 2 respected';
-  update portal.settings set value = '60'::jsonb where key = 'intro_emails_daily_cap';
 end $$;
 
 -- ---------------------------------------------------------------------------

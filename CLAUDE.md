@@ -149,7 +149,7 @@ Admin (minimum slice of ADM-01…04)
    sent" + I've paid → "Payment received". Approval → `introductions` row (trigger; approvals are final, `decided_at`
    stamped) → `expo-intro-emails` emails the provider (Reply-To founder) seconds later (trigger
    `trg_send_intro_now` → pg_net, migration `20261207000000_intro_send_now`), with pg_cron every
-   5 min as the safety net, while `portal.settings.intro_emails_enabled` is on (**on**). 60/day cap.
+   5 min as the safety net, while `portal.settings.intro_emails_enabled` is on (**on**). No daily cap (see step 6).
    Secrets `RESEND_API_KEY` (own Resend key, separate from the Auth SMTP key) + `EMAIL_FROM` set.
    Setup: `supabase/functions/expo-intro-emails/README.md`.
 6. ~~Founder match inbox (approve/decline).~~ Live Nov 18 (PR #9); migration
@@ -178,8 +178,9 @@ Admin (minimum slice of ADM-01…04)
    (`portal.request_intro`: approves the pair's match, creating it if needed, so the same intro
    email goes out; `matches.requested_at`). Tiers (Brittany, Dec 9): directory $250 = founders
    find you and ask; matching $1,200/$2,000 = also auto-matched into every relevant founder's
-   inbox. Intro email cap is `portal.settings.intro_emails_daily_cap` (60; raise once Resend is
-   on Pro, decided Dec 12 for a couple of months). The intro email follows
+   inbox. No daily cap on intro emails (Juanda, Dec 14; migration
+   `20261214100000_intro_emails_no_cap`, not applied to live yet, removes the Dec 12
+   `intro_emails_daily_cap` setting of 60): 25 per run, every waiting intro goes. The intro email follows
    Brittany's template (HTML + text in `copy.ts`): one-liner (else the start of the Airtable
    description), "At Startup Mania" status, LinkedIn or website, footer "Created by Inciteful"
    (her mock said "powered by").
@@ -266,8 +267,8 @@ Admin (minimum slice of ADM-01…04)
    after the first live run, compare counts with Resend. Setup:
    `supabase/functions/email-lists-sync/README.md`.
    Next (Juanda, Dec 14): push notifications in the same tab, MVP = an organizer sends one by hand
-   to a list (web push; iPhones only after "Add to Home Screen"). Not started. Still owed to
-   Brittany: a walkthrough of sending from Resend.
+   to a list (web push; iPhones only after "Add to Home Screen"). Not started. No walkthrough
+   doc for sending from Resend: Juanda has it covered (Dec 14).
 
 ## Demo world (built Nov 30, migration `20261130000000_demo_world.sql` applied to live Nov 30, recorded as `20261130154435`; seeded)
 
@@ -295,9 +296,9 @@ Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
 ## Hard constraints
 
 - No paid services, except Resend: build as if it's on the paid plan (Juanda, Dec 14), so no
-  free-tier workarounds there (segment count, contact count). Supabase free tier, free hosting.
-  The one Resend limit still set for the free tier is `portal.settings.intro_emails_daily_cap`
-  (60): raise it when the plan is upgraded.
+  free-tier workarounds or caps there (segments, contacts, emails per day). Until the account
+  is upgraded, Resend's own free limits apply (100 emails/day shared with sign-in codes, and
+  fewer segments than the nine lists need). Supabase free tier, free hosting.
 - Minimize vendors. Prefer DB triggers/functions over external schedulers where possible.
 - Investor ↔ founder connectivity is **not** v1 (Rob will raise it; it's Match Day, v2).
 - Keep copy in one place (`src/lib/copy.ts` once it exists) so the team can edit voice.
