@@ -507,6 +507,46 @@ export type Database = {
           },
         ];
       };
+      provider_invoices: {
+        Row: {
+          level: Database["portal"]["Enums"]["provider_level"];
+          provider_id: string;
+          said_paid_at: string | null;
+          sent_at: string;
+          sent_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          level: Database["portal"]["Enums"]["provider_level"];
+          provider_id: string;
+          said_paid_at?: string | null;
+          sent_at?: string;
+          sent_by?: string | null;
+        };
+        Update: {
+          level?: Database["portal"]["Enums"]["provider_level"];
+          provider_id?: string;
+          said_paid_at?: string | null;
+          sent_at?: string;
+          sent_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "provider_invoices_provider_id_fkey";
+            columns: ["provider_id"];
+            isOneToOne: true;
+            referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "provider_invoices_sent_by_fkey";
+            columns: ["sent_by"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       provider_payment_emails: {
         Row: {
           email: string;
@@ -823,6 +863,26 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_email_lists: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          in_resend: number;
+          key: string;
+          name: string;
+          people: number;
+        }[];
+      };
+      admin_email_sync_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          failing: number;
+          last_error: string;
+          last_run_at: string;
+          last_run_ok: boolean;
+          last_success_at: string;
+          pending: number;
+        }[];
+      };
       admin_grant_role: {
         Args: { p_person: string; p_role: Database["portal"]["Enums"]["role"] };
         Returns: string;
@@ -831,6 +891,10 @@ export type Database = {
       admin_reset_demo: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_revoke_entitlement: { Args: { p_entitlement: string }; Returns: undefined };
       admin_set_expo_close: { Args: { p_at: string }; Returns: undefined };
+      admin_set_listing_invoice: {
+        Args: { p_provider: string; p_status: string };
+        Returns: undefined;
+      };
       admin_set_membership: {
         Args: { p_member: boolean; p_org: string; p_person: string };
         Returns: undefined;
@@ -840,6 +904,7 @@ export type Database = {
         Returns: string;
       };
       admin_set_provider_ticket_url: { Args: { p_url: string }; Returns: undefined };
+      admin_sync_email_lists: { Args: Record<PropertyKey, never>; Returns: boolean };
       admin_sync_status: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -854,6 +919,7 @@ export type Database = {
       can_browse_directory: { Args: Record<PropertyKey, never>; Returns: boolean };
       claim_my_bevy_ticket: { Args: Record<PropertyKey, never>; Returns: number };
       expo_is_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      mark_my_invoice_paid: { Args: Record<PropertyKey, never>; Returns: string };
       my_introductions: {
         Args: Record<PropertyKey, never>;
         Returns: {

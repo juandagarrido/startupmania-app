@@ -20,37 +20,39 @@ import { admin as copy, providerForm } from "@/lib/copy";
 import { categoriesQuery } from "@/lib/expo";
 import {
   type AdminProvider,
+  type ProviderInvoice,
   type ProviderPayment,
+  adminProviderInvoicesQuery,
   adminProviderPaymentsQuery,
   adminProvidersQuery,
+  paymentFor,
+  setListingInvoice,
   setProviderPublished,
 } from "@/lib/providers";
+import { cn } from "@/lib/utils";
 
 /**
  * Publish flow (step 5) + match counts, with a filter for live matching listings that have none.
- * "Paid" = a confirmed Bevy Expo listing ticket recorded for the listing's contact email. Clear
- * cases confirm themselves; a listing ticket that fits less clearly (or through the email the
- * provider says they paid with) shows up as "likely theirs" to confirm. Listing tickets nobody
- * fits are listed at the bottom (real world only).
+ * Listings are paid by invoice, sent by hand from Bevy: each row tracks it (needs an invoice →
+ * invoiced → the provider says they paid → an organizer marks it paid), then Publish as before.
+ * "Paid" also comes from a confirmed Bevy listing ticket for the listing's contact email (unused
+ * while there's no listing ticket): clear cases confirm themselves, the rest show up as "likely
+ * theirs", and listing tickets nobody fits are listed at the bottom (real world only).
  */
 export function ListingsTab({ demo = false }: { demo?: boolean }) {
   const { data: providers, isPending, isError } = useQuery(adminProvidersQuery);
   const payments = useQuery(adminProviderPaymentsQuery);
+  const invoices = useQuery(adminProviderInvoicesQuery);
   const { data: matches = [] } = useQuery({ ...adminBevyMatchesQuery, enabled: !demo });
   const { data: unmatched = [] } = useQuery({ ...adminUnmatchedListingsQuery, enabled: !demo });
   const [zeroOnly, setZeroOnly] = useState(false);
 
-  if (isPending || payments.isPending) return <Skeleton className="h-32 w-full rounded-2xl" />;
-  if (isError || payments.isError) return <Notice>{copy.error}</Notice>;
-
-  const paidBy = new Map<string, ProviderPayment>();
-  for (const pay of payments.data) {
-    const key = pay.email.toLowerCase();
-    if (!paidBy.has(key)) paidBy.set(key, pay);
-  }
+  if (isPending || payments.isPending || invoices.isPending)
+    return <Skeleton className="h-32 w-full rounded-2xl" />;
+  if (isError || payments.isError || invoices.isError) return <Notice>{copy.error}</Notice>;
 
   const unpaidEmails = providers
-    .filter((p) => !p.publishedAt && !paidBy.has(p.contactEmail.toLowerCase()))
+    .filter((p) => !p.publishedAt && !paymentFor(p, payments.data))
     .map((p) => p.contactEmail);
   async function copyUnpaid() {
     try {
@@ -91,7 +93,8 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
             <ProviderRow
               key={p.id}
               provider={p}
-              payment={paidBy.get(p.contactEmail.toLowerCase()) ?? null}
+              payment={paymentFor(p, payments.data)}
+              invoice={invoices.data.find((i) => i.providerId === p.id) ?? null}
               likely={matches.filter((m) => m.providerId === p.id && isListingKind(m.kind))}
             />
           ))}
@@ -122,10 +125,12 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
 function ProviderRow({
   provider: p,
   payment,
+  invoice,
   likely,
 }: {
   provider: AdminProvider;
   payment: ProviderPayment | null;
+  invoice: ProviderInvoice | null;
   likely: BevyMatch[];
 }) {
   const queryClient = useQueryClient();
@@ -149,6 +154,23 @@ function ProviderRow({
     }
   }
 
+  // Marked paid from its invoice (undoable here); a Bevy-ticket payment is undone in → Bevy.
+  const paidByInvoice = payment?.sourceRef === `invoice:${p.id}`;
+  async function setInvoice(status: "none" | "sent" | "paid") {
+    if (paidByInvoice && !window.confirm(copy.confirmUndoPayment)) return;
+    setBusy(true);
+    try {
+      await setListingInvoice(p.id, status);
+      await queryClient.invalidateQueries({ queryKey: adminProviderInvoicesQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: adminProviderPaymentsQuery.queryKey });
+    } catch (e) {
+      console.error(e);
+      toast.error(copy.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <li className="space-y-3 surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -164,11 +186,20 @@ function ProviderRow({
       <div className="flex flex-wrap gap-1.5">
         <Badge
           variant={payment ? "secondary" : "outline"}
-          className={payment ? "" : "font-normal text-muted-foreground"}
+          className={cn(
+            !payment && "font-normal text-muted-foreground",
+            !payment && (invoice ? invoice.saidPaidAt : !live) && "font-medium text-coral-deep",
+          )}
         >
           {payment
             ? `${payment.ticket ? copy.paidTicket(payment.ticket) : copy.paid} ✓`
-            : copy.notPaid}
+            : invoice?.saidPaidAt
+              ? copy.saysPaid(formatDate(invoice.saidPaidAt))
+              : invoice
+                ? copy.invoiced(formatDate(invoice.sentAt))
+                : live
+                  ? copy.notPaid
+                  : copy.toInvoice}
         </Badge>
         <Badge variant="outline">{providerForm.levels[p.level].label}</Badge>
         {p.level === "matching" && (
@@ -185,7 +216,39 @@ function ProviderRow({
           </Badge>
         ))}
       </div>
+      {invoice && invoice.level !== p.level && (
+        <p className="text-sm text-coral-deep">
+          {copy.invoiceLevelChanged(
+            providerForm.levels[invoice.level].label,
+            providerForm.levels[p.level].label,
+          )}
+        </p>
+      )}
       {!payment && likely.map((m) => <LikelyPayment key={m.attendeeId} match={m} />)}
+      {(!payment || paidByInvoice) && (
+        <div className="flex flex-wrap gap-2">
+          {!payment && !invoice && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => setInvoice("sent")}>
+              {copy.markInvoiceSent}
+            </Button>
+          )}
+          {!payment && (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => setInvoice("paid")}>
+              {copy.markPaid}
+            </Button>
+          )}
+          {!payment && invoice && (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setInvoice("none")}>
+              {copy.undoInvoice}
+            </Button>
+          )}
+          {paidByInvoice && (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setInvoice("sent")}>
+              {copy.undoPayment}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a
           href={p.linkUrl.startsWith("http") ? p.linkUrl : `https://${p.linkUrl}`}
