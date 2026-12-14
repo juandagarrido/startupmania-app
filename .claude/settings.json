@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Supabase_Startup_Mania__execute_sql",
+      "mcp__Supabase_Startup_Mania__list_migrations"
+    ]
+  }
+}
