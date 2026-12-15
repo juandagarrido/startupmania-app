@@ -17,6 +17,21 @@ built as if Resend is on the paid plan; while it's on the free plan, Resend's ow
 with sign-in codes, is the limit). A failed send is retried up to 5 times, 10 minutes apart. Delivery log:
 `portal_private.intro_emails` (sent time, Resend id, attempts, last error).
 
+## New-listing notices to organizers (Dec 15)
+
+The same function also emails every real organizer when a provider submits a listing, so someone
+can make its invoice: one email per new listing, addressed to all of them (business, contact,
+listing type and amount, categories, the listing text, link to `/admin` → Listings). Copy:
+`listingSubmittedEmail` in `src/lib/copy.ts`. Queue and rules:
+`supabase/migrations/20261215000000_listing_submitted_emails.sql`, tests in
+`supabase/tests/listing_submitted_emails.sql`. A trigger on `portal.providers`
+(`trg_queue_listing_email`, first submit only, never for sample listings) queues the notice and
+calls this function through pg_net; the 5-minute job also runs while one is waiting. Not tied to
+`intro_emails_enabled`. 5 tries, 10 minutes apart. No extra secrets or Vault entries.
+
+Check what's waiting: `select * from portal_private.pending_listing_emails();`
+Check what went out: `select * from portal_private.listing_emails order by queued_at desc;`
+
 ## Setup (done Nov 30: deployed, secrets set, Vault entry added, switched on)
 
 1. Function secrets (shared by all functions in the project): `RESEND_API_KEY`, `EMAIL_FROM`

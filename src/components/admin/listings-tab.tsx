@@ -201,7 +201,9 @@ function ProviderRow({
                   ? copy.notPaid
                   : copy.toInvoice}
         </Badge>
-        <Badge variant="outline">{providerForm.levels[p.level].label}</Badge>
+        <Badge variant="outline">
+          {providerForm.levels[p.level].label} · {copy.listingPrices[p.level]}
+        </Badge>
         {p.level === "matching" && (
           <Badge
             variant="outline"

@@ -450,6 +450,11 @@ export const admin = {
   saysPaid: (date: string) => `Says they paid ${date}`,
   invoiceLevelChanged: (invoiced: string, now: string) =>
     `Invoiced as "${invoiced}", but the listing now says "${now}".`,
+  /** What to invoice for each listing type (shown next to it in Listings and the new-listing email). */
+  listingPrices: {
+    directory: "$250",
+    matching: "$1,200 early / $2,000",
+  },
   markInvoiceSent: "Invoice sent",
   markPaid: "Mark paid",
   undoInvoice: "Undo invoice",
@@ -584,6 +589,49 @@ export const admin = {
   suggestions: "Provider suggestions",
   suggestionsIntro: "Providers founders suggested (outreach leads).",
   noSuggestions: "No suggestions yet.",
+};
+
+// DRAFT — emailed to every organizer when a provider submits a listing, so someone can make the
+// invoice (Brittany, Dec 15). One email per listing, addressed to all organizers; sent by
+// supabase/functions/expo-intro-emails. Plain text.
+export type ListingSubmittedEmail = {
+  businessName: string;
+  contactName: string | null;
+  contactEmail: string;
+  level: "directory" | "matching";
+  categoryLabels: string[];
+  whatWeDo: string;
+  whoWeServe: string;
+  linkUrl: string;
+  /** null: no free consultation; otherwise its details (may be empty). */
+  consultation: string | null;
+  proofPoints: string | null;
+  /** When they submitted, already formatted. */
+  submitted: string;
+};
+
+export const listingSubmittedEmail = {
+  subject: (l: ListingSubmittedEmail) => `New Expo listing: ${l.businessName}`,
+  body: (l: ListingSubmittedEmail, appUrl: string) =>
+    [
+      `${l.businessName} submitted a Services Expo listing. It needs an invoice.`,
+      "",
+      `Contact: ${l.contactName ? `${l.contactName}, ` : ""}${l.contactEmail}`,
+      `Listing type: ${providerForm.levels[l.level].label}`,
+      `Invoice amount: ${admin.listingPrices[l.level]}`,
+      `Categories: ${l.categoryLabels.join(", ")}`,
+      `Website: ${l.linkUrl}`,
+      `Submitted: ${l.submitted}`,
+      "",
+      `What they do: ${l.whatWeDo}`,
+      "",
+      `Who they work with: ${l.whoWeServe}`,
+      ...(l.consultation !== null ? ["", `Free consultation: ${l.consultation || "yes"}`] : []),
+      ...(l.proofPoints ? ["", `Track record: ${l.proofPoints}`] : []),
+      "",
+      "Next: send the invoice from Bevy, then mark it sent here:",
+      `${appUrl}/admin?tab=listings`,
+    ].join("\n"),
 };
 
 // DRAFT — emailed to a provider when a founder approves a match (EXPO-11), by

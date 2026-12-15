@@ -148,7 +148,14 @@ Admin (minimum slice of ADM-01…04)
    date; a warning shows if the listing's level changed since); "paid" is a `provider_payments` row
    (source `manual`, ref `invoice:<provider id>`) via `portal.admin_set_listing_invoice(provider,
    'sent'|'paid'|'none')`, undoable, audited. `/provider` shows "Next: your invoice" → "Invoice
-   sent" + I've paid → "Payment received". Approval → `introductions` row (trigger; approvals are final, `decided_at`
+   sent" + I've paid → "Payment received".
+   **New-listing email to organizers (Brittany, Dec 15; migration
+   `20261215000000_listing_submitted_emails`, NOT yet applied to live; `expo-intro-emails` change
+   NOT yet deployed):** a first submit queues one notice (`portal_private.listing_emails`; never
+   for demo listings or edits) and `expo-intro-emails` sends one email to all real organizers
+   (business, contact, listing type + amount, listing text, link to `/admin?tab=listings`;
+   `listingSubmittedEmail` in `copy.ts`), right away via pg_net with the 5-min cron as safety net.
+   Listings rows show the amount next to the type (`admin.listingPrices`). Approval → `introductions` row (trigger; approvals are final, `decided_at`
    stamped) → `expo-intro-emails` emails the provider (Reply-To founder) seconds later (trigger
    `trg_send_intro_now` → pg_net, migration `20261207000000_intro_send_now`), with pg_cron every
    5 min as the safety net, while `portal.settings.intro_emails_enabled` is on (**on**). No daily cap (see step 6).
