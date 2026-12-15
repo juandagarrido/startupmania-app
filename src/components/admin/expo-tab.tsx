@@ -2,20 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { Notice, formatDate } from "@/components/admin/shared";
+import { formatDate } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  expoCloseQuery,
-  resetDemo,
-  setExpoClose,
-  setProviderTicketUrl,
-  suggestionsQuery,
-} from "@/lib/admin";
+import { expoCloseQuery, resetDemo, setExpoClose } from "@/lib/admin";
 import { admin as copy } from "@/lib/copy";
-import { providerTicketUrlQuery } from "@/lib/providers";
 
 /** ISO → value for <input type="datetime-local"> in the organizer's timezone. */
 function toLocalInput(iso: string | null) {
@@ -26,19 +19,7 @@ function toLocalInput(iso: string | null) {
 }
 
 export function ExpoTab({ demo = false }: { demo?: boolean }) {
-  return (
-    <div className="space-y-8">
-      {demo ? (
-        <DemoReset />
-      ) : (
-        <>
-          <CloseDate />
-          <TicketUrl />
-        </>
-      )}
-      <Suggestions />
-    </div>
-  );
+  return demo ? <DemoReset /> : <CloseDate />;
 }
 
 /** Demo organizers: re-seed the demo world (portal.admin_reset_demo). */
@@ -60,7 +41,6 @@ function DemoReset() {
     <section className="space-y-3 surface p-4">
       <h3 className="font-display text-lg font-bold uppercase tracking-tight">{copy.demoTitle}</h3>
       <p className="text-sm text-muted-foreground">{copy.demoIntro}</p>
-      <p className="text-xs text-muted-foreground">{copy.demoRealOnly}</p>
       <Button variant="outline" disabled={busy} onClick={reset}>
         {copy.demoReset}
       </Button>
@@ -126,80 +106,6 @@ function CloseDate() {
           )}
         </div>
       </form>
-    </section>
-  );
-}
-
-/** The Bevy page providers pay on (shown on /provider until their listing is paid). */
-function TicketUrl() {
-  const queryClient = useQueryClient();
-  const { data: url, isPending } = useQuery(providerTicketUrlQuery);
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => setValue(url ?? ""), [url]);
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const problem = await setProviderTicketUrl(value).catch(() => "other" as const);
-    if (problem) toast.error(problem === "invalid" ? copy.ticketUrlInvalid : copy.error);
-    else toast.success(copy.saved);
-    await queryClient.invalidateQueries({ queryKey: providerTicketUrlQuery.queryKey });
-    setBusy(false);
-  }
-
-  if (isPending) return <Skeleton className="h-28 w-full rounded-2xl" />;
-  return (
-    <form onSubmit={save} className="space-y-2 surface p-4">
-      <Label htmlFor="ticket-url">{copy.ticketUrl}</Label>
-      <Input
-        id="ticket-url"
-        type="url"
-        inputMode="url"
-        placeholder="https://www.startupgrind.com/events/details/…"
-        maxLength={500}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-      />
-      <p className="text-xs text-muted-foreground">{copy.ticketUrlHint}</p>
-      <Button type="submit" disabled={busy || value.trim() === (url ?? "")}>
-        {copy.save}
-      </Button>
-    </form>
-  );
-}
-
-function Suggestions() {
-  const { data, isPending, isError } = useQuery(suggestionsQuery);
-  return (
-    <section className="space-y-3">
-      <header className="space-y-1">
-        <h3 className="font-display text-lg font-bold uppercase tracking-tight">
-          {copy.suggestions}
-        </h3>
-        <p className="text-sm text-muted-foreground">{copy.suggestionsIntro}</p>
-      </header>
-      {isPending ? (
-        <Skeleton className="h-20 w-full rounded-2xl" />
-      ) : isError ? (
-        <Notice>{copy.error}</Notice>
-      ) : data.length === 0 ? (
-        <Notice>{copy.noSuggestions}</Notice>
-      ) : (
-        <ul className="space-y-3">
-          {data.map((s) => (
-            <li key={s.id} className="space-y-1 surface p-4 text-sm">
-              <p className="font-medium">{s.providerName}</p>
-              {s.contact && <p className="break-all text-muted-foreground">{s.contact}</p>}
-              <p>{s.serviceUsed}</p>
-              <p className="text-muted-foreground">{s.outcome}</p>
-              <p className="text-xs text-muted-foreground">
-                {s.author} · {formatDate(s.createdAt)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

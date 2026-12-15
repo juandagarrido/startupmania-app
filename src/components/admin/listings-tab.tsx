@@ -51,18 +51,6 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
     return <Skeleton className="h-32 w-full rounded-2xl" />;
   if (isError || payments.isError || invoices.isError) return <Notice>{copy.error}</Notice>;
 
-  const unpaidEmails = providers
-    .filter((p) => !p.publishedAt && !paymentFor(p, payments.data))
-    .map((p) => p.contactEmail);
-  async function copyUnpaid() {
-    try {
-      await navigator.clipboard.writeText(unpaidEmails.join(", "));
-      toast.success(copy.copiedUnpaid(unpaidEmails.length));
-    } catch {
-      toast.error(copy.error);
-    }
-  }
-
   const shown = zeroOnly
     ? providers.filter((p) => p.publishedAt && p.level === "matching" && p.matchCount === 0)
     : providers;
@@ -70,11 +58,6 @@ export function ListingsTab({ demo = false }: { demo?: boolean }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{copy.listingsIntro}</p>
-      {unpaidEmails.length > 0 && (
-        <Button size="sm" variant="outline" onClick={copyUnpaid}>
-          {copy.copyUnpaid(unpaidEmails.length)}
-        </Button>
-      )}
       {providers.length > 0 && (
         <div className="flex items-center gap-3">
           <Switch id="zero-only" checked={zeroOnly} onCheckedChange={setZeroOnly} />
@@ -201,7 +184,9 @@ function ProviderRow({
                   ? copy.notPaid
                   : copy.toInvoice}
         </Badge>
-        <Badge variant="outline">{providerForm.levels[p.level].label}</Badge>
+        <Badge variant="outline">
+          {providerForm.levels[p.level].label} · {copy.listingPrices[p.level]}
+        </Badge>
         {p.level === "matching" && (
           <Badge
             variant="outline"

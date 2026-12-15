@@ -406,7 +406,6 @@ export const admin = {
     `${n} sign-in ${n === 1 ? "lookup" : "lookups"} failed in the last day.`,
 
   // People
-  peopleIntro: "Everyone with a login or application. Roles decide what they can open.",
   search: "Search name or email",
   allRoles: "All",
   peopleCount: (shown: number, total: number) =>
@@ -440,9 +439,7 @@ export const admin = {
 
   // Listings (was the whole page in step 5)
   listingsIntro:
-    "New listing: send the invoice from Bevy (submit them as a partner, with the amount for " +
-    "their listing type), then mark it sent here. Mark it paid once the payment is confirmed, " +
-    "then publish.",
+    "Invoice from Bevy (add them as a partner), mark it sent, mark it paid, then publish.",
   paid: "Paid",
   notPaid: "No payment recorded",
   toInvoice: "Needs an invoice",
@@ -450,6 +447,11 @@ export const admin = {
   saysPaid: (date: string) => `Says they paid ${date}`,
   invoiceLevelChanged: (invoiced: string, now: string) =>
     `Invoiced as "${invoiced}", but the listing now says "${now}".`,
+  /** What to invoice for each listing type (shown next to it in Listings and the new-listing email). */
+  listingPrices: {
+    directory: "$250",
+    matching: "$1,200 early / $2,000",
+  },
   markInvoiceSent: "Invoice sent",
   markPaid: "Mark paid",
   undoInvoice: "Undo invoice",
@@ -463,8 +465,6 @@ export const admin = {
   bevyLikelyPaid: (ticket: string, name: string) =>
     `Bevy ticket likely theirs: ${ticket} (${name})`,
   confirmPayment: "Confirm payment",
-  copyUnpaid: (n: number) => `Copy emails of unpaid listings (${n})`,
-  copiedUnpaid: (n: number) => `Copied ${n} ${n === 1 ? "email" : "emails"}.`,
   pending: "Waiting for review",
   live: "Live",
   publish: "Publish",
@@ -476,8 +476,7 @@ export const admin = {
   noZeroMatches: "Every live matching listing has at least one match.",
 
   // Requests ("I bought a ticket")
-  requestsIntro:
-    "Approve with their Bevy ticket when we found it. Otherwise find it by name, or check Bevy and approve without one.",
+  requestsIntro: "Approve with their Bevy ticket, or without one once you've checked Bevy.",
   likelyTicket: "Likely their ticket",
   findTicket: "Find their ticket by name",
   findTicketPlaceholder: "Name on the ticket",
@@ -494,15 +493,12 @@ export const admin = {
   approved: "Approved",
   declined: "Declined",
 
-  // Bevy tickets (daily pull of the attendee list; emails come masked)
+  // Bevy tickets (hourly pull of the attendee list; emails come masked)
   bevyIntro:
-    "Bevy hides buyers' emails (a*****@example.com), so we match each ticket to a login whose " +
-    "email fits: same first letter, length and domain. Clear cases confirm themselves; the rest " +
-    "wait here. Check the name, then confirm.",
+    "Bevy hides buyers' emails, so tickets are matched to logins by the shape of the email. " +
+    "Check the name, then confirm.",
   autoClaims: "Confirmed automatically",
-  autoClaimsIntro:
-    "Their sign-in email fit the ticket and the name matched (or a company email with no name " +
-    "yet). Undo removes the role; that ticket then waits here for you.",
+  autoClaimsIntro: "Email and name both fit. Undo takes back what the ticket gave.",
   noAutoClaims: "None yet.",
   undo: "Undo",
   confirmUndo: (name: string, ticket: string) =>
@@ -538,20 +534,15 @@ export const admin = {
 
   // Demo account (portal.people.is_demo): sample data only
   demoTitle: "Demo data",
-  demoIntro: "Everything here is sample data. Nothing reaches real participants or sends email.",
+  demoIntro: "Sample data only.",
   demoReset: "Reset demo data",
   demoResetDone: "Demo data reset.",
-  demoRealOnly: "Close date, Bevy tickets and the payment link are for real accounts only.",
 
   // DRAFT — Emails: lists by role, kept in Resend (Brittany, Dec 13). Emails are written and
   // sent in Resend; this tab shows who is on each list and whether Resend is up to date.
-  emailsIntro:
-    "Write and send emails in Resend, and pick one of these lists as the audience. The lists " +
-    "fill themselves: when someone's role changes here, their lists follow within about 10 minutes.",
+  emailsIntro: "Write and send emails in Resend, with one of these lists as the audience.",
   emailsWrite: "Write an email in Resend",
-  emailsRules:
-    "To change who's on a list, change their role in People, not in Resend. Lists you make " +
-    "yourself in Resend are left alone, and anyone who unsubscribed stays unsubscribed.",
+  emailsRules: "To change who's on a list, change their role in People, not in Resend.",
   emailsList: "List",
   emailsPeople: "People",
   emailsInResend: (n: number) => `${n} in Resend so far`,
@@ -570,20 +561,55 @@ export const admin = {
   // Expo settings
   expoIntro: "After this, the directory closes and founders can't approve or decline.",
   closeAt: "Matching closes",
-  closeAtHint: "Planned: one week after the event. In your timezone.",
+  closeAtHint: "In your timezone.",
   closeNotSet: "No close date set — the Expo stays open.",
   openUntil: (date: string) => `Open until ${date}.`,
   closedSince: (date: string) => `Closed since ${date}.`,
   save: "Save",
   clear: "Clear date",
-  ticketUrl: "Bevy link for a listing ticket",
-  ticketUrlHint:
-    'Leave empty while listings are paid by invoice. With a link, providers see a "Pay in Bevy" ' +
-    "button instead of the invoice steps.",
-  ticketUrlInvalid: "Use a full https:// link.",
-  suggestions: "Provider suggestions",
-  suggestionsIntro: "Providers founders suggested (outreach leads).",
-  noSuggestions: "No suggestions yet.",
+};
+
+// DRAFT — emailed to every organizer when a provider submits a listing, so someone can make the
+// invoice (Brittany, Dec 15). One email per listing, addressed to all organizers; sent by
+// supabase/functions/expo-intro-emails. Plain text.
+export type ListingSubmittedEmail = {
+  businessName: string;
+  contactName: string | null;
+  contactEmail: string;
+  level: "directory" | "matching";
+  categoryLabels: string[];
+  whatWeDo: string;
+  whoWeServe: string;
+  linkUrl: string;
+  /** null: no free consultation; otherwise its details (may be empty). */
+  consultation: string | null;
+  proofPoints: string | null;
+  /** When they submitted, already formatted. */
+  submitted: string;
+};
+
+export const listingSubmittedEmail = {
+  subject: (l: ListingSubmittedEmail) => `New Expo listing: ${l.businessName}`,
+  body: (l: ListingSubmittedEmail, appUrl: string) =>
+    [
+      `${l.businessName} submitted a Services Expo listing. It needs an invoice.`,
+      "",
+      `Contact: ${l.contactName ? `${l.contactName}, ` : ""}${l.contactEmail}`,
+      `Listing type: ${providerForm.levels[l.level].label}`,
+      `Invoice amount: ${admin.listingPrices[l.level]}`,
+      `Categories: ${l.categoryLabels.join(", ")}`,
+      `Website: ${l.linkUrl}`,
+      `Submitted: ${l.submitted}`,
+      "",
+      `What they do: ${l.whatWeDo}`,
+      "",
+      `Who they work with: ${l.whoWeServe}`,
+      ...(l.consultation !== null ? ["", `Free consultation: ${l.consultation || "yes"}`] : []),
+      ...(l.proofPoints ? ["", `Track record: ${l.proofPoints}`] : []),
+      "",
+      "Next: send the invoice from Bevy, then mark it sent here:",
+      `${appUrl}/admin?tab=listings`,
+    ].join("\n"),
 };
 
 // DRAFT — emailed to a provider when a founder approves a match (EXPO-11), by

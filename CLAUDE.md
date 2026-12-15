@@ -85,7 +85,8 @@ Admin (minimum slice of ADM-01…04)
 - See people, roles, payment source; grant/revoke entitlements manually; connect people ↔ orgs;
   set `expo_match_close_at`; list providers with zero matches; list provider suggestions.
 - Admin = `admin` entitlement for now. Configurable roles (ADM-01) later. First admin: Juanda
-  (`manual`, granted Nov 12); Brittany since Dec 14 (her Gmail account). Who holds what:
+  (`manual`, granted Nov 12); Brittany (her Inciteful address, since Dec 15; the Gmail test account
+  she'd been given Dec 14 was deleted with its test listing). Who holds what:
   `/admin` → People. `.claude/settings.json` lets Claude sessions run SQL on the live project
   without asking each time (Juanda, Dec 14); migrations and function deploys still ask.
 
@@ -148,7 +149,15 @@ Admin (minimum slice of ADM-01…04)
    date; a warning shows if the listing's level changed since); "paid" is a `provider_payments` row
    (source `manual`, ref `invoice:<provider id>`) via `portal.admin_set_listing_invoice(provider,
    'sent'|'paid'|'none')`, undoable, audited. `/provider` shows "Next: your invoice" → "Invoice
-   sent" + I've paid → "Payment received". Approval → `introductions` row (trigger; approvals are final, `decided_at`
+   sent" + I've paid → "Payment received".
+   **New-listing email to organizers (Brittany, Dec 15; migration
+   `20261215000000_listing_submitted_emails`, applied to live Dec 15, recorded as
+   `20261215164624`; `expo-intro-emails` v6 deployed Dec 15; no real listing has triggered one
+   yet):** a first submit queues one notice (`portal_private.listing_emails`; never
+   for demo listings or edits) and `expo-intro-emails` sends one email to all real organizers
+   (business, contact, listing type + amount, listing text, link to `/admin?tab=listings`;
+   `listingSubmittedEmail` in `copy.ts`), right away via pg_net with the 5-min cron as safety net.
+   Listings rows show the amount next to the type (`admin.listingPrices`). Approval → `introductions` row (trigger; approvals are final, `decided_at`
    stamped) → `expo-intro-emails` emails the provider (Reply-To founder) seconds later (trigger
    `trg_send_intro_now` → pg_net, migration `20261207000000_intro_send_now`), with pg_cron every
    5 min as the safety net, while `portal.settings.intro_emails_enabled` is on (**on**). No daily cap (see step 6).
@@ -193,8 +202,12 @@ Admin (minimum slice of ADM-01…04)
    People (search, role filter, roles + source, grant/revoke, connect/disconnect orgs; provider
    role only via publish; last organizer can't be revoked; revokes stick), Listings (step 5 publish
    + match counts + "live matching with no matches" filter), Requests ("I bought a ticket", see 8),
-   Bevy (ticket matches, see 8), Expo (set/clear `expo_match_close_at`, provider ticket link,
-   provider suggestions list).
+   Bevy (ticket matches, see 8), Expo (set/clear `expo_match_close_at`).
+   Trimmed Dec 15 (Juanda: keep explaining off the app, add copy only where needed): the Expo tab
+   lost the provider ticket link field (the setting and `portal.admin_set_provider_ticket_url`
+   remain, SQL only) and the provider suggestions list (founders have no form to suggest one;
+   table `portal.provider_suggestions` remains); Listings lost "copy emails of unpaid listings";
+   tab intros are one line or gone.
    Guests and other roles without app features yet see a holding line on `/home`.
 8. ~~Bevy~~, without the API (decided Nov 19: no API key coming; only HQ issues them).
    **Verified Nov 30: Bevy never gives a chapter attendee emails.** The dashboard CSV and the Bevy
@@ -211,7 +224,7 @@ Admin (minimum slice of ADM-01…04)
    per Bevy attendee id). Prompt and setup: `supabase/bevy-pull.md`. The connector ignores
    `ordering` (always by first name), so: same count → no fetch; changed count → full pull; full
    pull weekly regardless (missing tickets marked gone). Runs logged in `portal_private.bevy_pulls`;
-   `/admin` → Bevy shows a red box when failing or >48h stale. No CSV upload: its columns are
+   `/admin` → Bevy shows a red box when failing or >6h stale (was 48h from the daily-pull days; Dec 15). No CSV upload: its columns are
    unverified and it would be a second path to maintain.
    (b) **Matching**: `portal.admin_bevy_matches()` pairs unclaimed tickets with logins whose email
    (or pending request's order email) fits the mask, where the ticket gives something new: a role,
@@ -237,14 +250,14 @@ Admin (minimum slice of ADM-01…04)
    (role, source `bevy`, ref `request:<id>`), or decline. No Bevy order IDs: the connector doesn't
    expose them (only attendee ids), and buyers can't see attendee ids.
    (d) **Provider payment by Bevy ticket: unused** since listings are paid by invoice (step 5); it
-   only shows on `/provider` if a ticket link is set in `/admin` → Expo. Either order works: listing first or pay first: unpublished listings
+   only shows on `/provider` if `portal.settings.provider_ticket_url` is set (SQL only since
+   Dec 15: the `/admin` field was removed). Either order works: listing first or pay first: unpublished listings
    on `/provider` show "Pay for your listing" with `portal.settings.provider_ticket_url` (set in
    `/admin` → Expo; until then "we'll email you the link") and the email to buy with, until a
    payment is matched. "Paid with a different email?" saves `portal.provider_payment_emails` (own
    table, not a `providers` column: published provider rows are directory-readable) through
    `portal.set_my_payment_email`; matches through it (`via = 'payment_email'`) always wait for an
-   organizer. `/admin` → Listings copies the emails of unpaid listings (reminders by hand for now)
-   and lists "Paid in Bevy, no listing yet" (`portal.admin_bevy_unmatched_listings`: listing
+   organizer. `/admin` → Listings lists "Paid in Bevy, no listing yet" (`portal.admin_bevy_unmatched_listings`: listing
    tickets nobody fits, by ticket name + masked email) so organizers can nudge them.
    Onboarding attendees: no app email is possible (no addresses); a Bevy newsletter to "People with
    event ticket" for 31950 carries the app link (Bevy newsletters can't target a ticket type).

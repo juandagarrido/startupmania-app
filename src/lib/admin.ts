@@ -168,40 +168,6 @@ export async function setExpoClose(at: string | null) {
   return problem(error);
 }
 
-export type Suggestion = {
-  id: string;
-  providerName: string;
-  contact: string | null;
-  serviceUsed: string;
-  outcome: string;
-  createdAt: string;
-  author: string;
-};
-
-export const suggestionsQuery = queryOptions({
-  queryKey: ["admin_suggestions"],
-  queryFn: async (): Promise<Suggestion[]> => {
-    const { data, error } = await supabase
-      .from("provider_suggestions")
-      .select(
-        "id, provider_name, contact, service_used, outcome, created_at, people(email, first_name, last_name)",
-      )
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    return data.map((s) => ({
-      id: s.id,
-      providerName: s.provider_name,
-      contact: s.contact,
-      serviceUsed: s.service_used,
-      outcome: s.outcome,
-      createdAt: s.created_at,
-      author:
-        [s.people?.first_name, s.people?.last_name].filter(Boolean).join(" ") ||
-        (s.people?.email ?? ""),
-    }));
-  },
-});
-
 // ---------------------------------------------------------------------------
 // Access requests ("I bought a ticket")
 // ---------------------------------------------------------------------------
@@ -474,13 +440,6 @@ export const BEVY_QUERY_KEYS = [
   ["admin_providers"],
   ["admin_provider_payments"],
 ];
-
-export async function setProviderTicketUrl(url: string) {
-  const { error } = await supabase.rpc("admin_set_provider_ticket_url", { p_url: url });
-  if (!error) return null;
-  console.error(error);
-  return error.message.includes("https://") ? ("invalid" as const) : ("other" as const);
-}
 
 // ---------------------------------------------------------------------------
 // Airtable sync status (real organizers only; portal.admin_sync_status)
