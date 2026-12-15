@@ -151,8 +151,9 @@ Admin (minimum slice of ADM-01…04)
    'sent'|'paid'|'none')`, undoable, audited. `/provider` shows "Next: your invoice" → "Invoice
    sent" + I've paid → "Payment received".
    **New-listing email to organizers (Brittany, Dec 15; migration
-   `20261215000000_listing_submitted_emails`, NOT yet applied to live; `expo-intro-emails` change
-   NOT yet deployed):** a first submit queues one notice (`portal_private.listing_emails`; never
+   `20261215000000_listing_submitted_emails`, applied to live Dec 15, recorded as
+   `20261215164624`; `expo-intro-emails` v6 deployed Dec 15; no real listing has triggered one
+   yet):** a first submit queues one notice (`portal_private.listing_emails`; never
    for demo listings or edits) and `expo-intro-emails` sends one email to all real organizers
    (business, contact, listing type + amount, listing text, link to `/admin?tab=listings`;
    `listingSubmittedEmail` in `copy.ts`), right away via pg_net with the 5-min cron as safety net.
