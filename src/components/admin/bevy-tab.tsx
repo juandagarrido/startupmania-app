@@ -16,12 +16,12 @@ import {
 } from "@/lib/admin";
 import { admin as copy } from "@/lib/copy";
 
-/** The pull runs daily; two days without a good one means the scheduled task is broken. */
-const STALE_MS = 48 * 60 * 60 * 1000;
+/** The pull runs hourly; six hours without one means the scheduled task is broken. */
+const STALE_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Bevy tickets (real organizers only; the tab is hidden for demo organizers and the DB refuses
- * them). A scheduled task pulls the attendee list daily; clear cases confirm themselves (listed
+ * them). A scheduled task pulls the attendee list hourly; clear cases confirm themselves (listed
  * here with an undo), the rest wait for an organizer. Requests and Listings show the same matches
  * next to the person.
  */
@@ -104,7 +104,7 @@ function AutoClaimRow({ claim: c }: { claim: AutoClaim }) {
   );
 }
 
-/** One line on the daily pull; a red box when it's failing or hasn't run in two days. */
+/** One line on the hourly pull; a red box when it's failing or hasn't run in six hours. */
 export function BevyStatusLine() {
   const { data } = useQuery(bevyStatusQuery);
   if (!data) return null;
