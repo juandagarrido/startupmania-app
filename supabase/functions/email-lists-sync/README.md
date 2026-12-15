@@ -74,9 +74,9 @@ What it does to Resend:
 
 Live since Dec 14. All nine lists need a paid Resend plan (the free plan allows three segments),
 which is why only three are on. Paths and fields come from Resend's SDK (v6.45) and were tested
-against a stand-in; live, only the segment calls have run so far. After the first run that loads
-contacts, compare the counts in `/admin` → Emails with the segments in Resend, and send yourself
-a test before the first real email.
+against a stand-in; live, the segment and contact calls have run (60 contacts loaded Dec 15),
+sending hasn't. Compare the counts in `/admin` → Emails with the segments in Resend, and send
+yourself a test before the first real email.
 
 Check what's waiting: `select * from portal_private.email_contacts_pending();`
 Check what failed: `select email, error, failed_at from portal_private.email_contacts where failed_at is not null;`

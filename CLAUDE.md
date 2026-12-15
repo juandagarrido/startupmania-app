@@ -278,23 +278,22 @@ Admin (minimum slice of ADM-01…04)
    Resend key: `RESEND_LISTS_API_KEY` if set (set Dec 14), else `RESEND_API_KEY` (the intro
    emails' key, Sending access).
    **Three lists on, and send from `/admin` → Emails (Juanda, Dec 15; migration
-   `20261215100000_email_send`, NOT applied to live yet; the function change is NOT deployed
-   yet):** Resend's free plan allows three segments and the nine-list run stopped there (nobody
+   `20261215100000_email_send`, applied to live Dec 15, recorded as `20261215171007`;
+   `email-lists-sync` redeployed Dec 15; first run loaded 60 contacts, 0 rejected; no email has
+   been sent through it yet):** Resend's free plan allows three segments and the nine-list run stopped there (nobody
    was ever loaded), so lists have an `active` flag: on are Applicants, Attendees, Providers
    (live listing); the rest wait for the Resend upgrade (`update portal_private.email_lists set
    active = true where key = '...'`). Only active lists get a segment, show in `/admin` and count
    people; a list switched off gives its segment back; a segment Resend refuses is recorded on
-   the list and retried hourly while the others carry on. One of the account's three slots is
-   held by a segment that isn't ours (seen Dec 15), so the third list waits until that one is
-   deleted in Resend or the plan is upgraded. Organizers no longer go to Resend to write: the tab
+   the list and retried hourly while the others carry on. All three have their segment (Juanda
+   deleted Resend's "General" and the old "Competing startups" segment Dec 15). Organizers no longer go to Resend to write: the tab
    has list, subject, plain-text message, live preview, "Send me a test" and "Send to N people"
    (`portal.admin_send_email`, queue `portal_private.email_sends`, one try each, audited, real
    organizers only). The function sends a test as one email and a list send as a Resend broadcast
    (Resend adds the unsubscribe link and skips the unsubscribed), after syncing the list; Reply-To
    is the organizer. Frame and footer: `newsletterEmail` in `copy.ts`. Paths/fields come from
-   Resend's SDK and docs and were tested against a stand-in; live, only the segment calls have
-   run: send a test first, and after the first run that loads contacts compare counts with
-   Resend. Setup: `supabase/functions/email-lists-sync/README.md`.
+   Resend's SDK and docs and were tested against a stand-in; live, the segment and contact calls
+   have run, sending hasn't: send a test first, and compare the counts with Resend. Setup: `supabase/functions/email-lists-sync/README.md`.
    Next (Juanda, Dec 14): push notifications in the same tab, MVP = an organizer sends one by hand
    to a list (web push; iPhones only after "Add to Home Screen"). Not started. No walkthrough
    doc for sending from Resend: Juanda has it covered (Dec 14).
