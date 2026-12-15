@@ -3,6 +3,10 @@
 -- Everything rolls back.
 begin;
 
+-- Since 20261215100000_email_send only active lists that have their Resend segment count. Here
+-- all nine are on; switching lists off is tested in email_send.sql.
+update portal_private.email_lists set active = true, resend_id = 'seg_' || key;
+
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000c1101', 'boss@example.com'),      -- organizer
   ('00000000-0000-0000-0000-0000000c1102', 'founder@example.com'),   -- applicant + competing

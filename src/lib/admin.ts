@@ -472,8 +472,8 @@ export const syncStatusQuery = queryOptions({
 });
 
 // ---------------------------------------------------------------------------
-// Email lists (real organizers only). One Resend segment per list, filled from roles by the
-// email-lists-sync function; organizers write and send in Resend.
+// Email lists (real organizers only). One Resend segment per active list, filled from roles by
+// the email-lists-sync function, which also sends what organizers write in /admin → Emails.
 // ---------------------------------------------------------------------------
 export type EmailList = {
   key: string;
@@ -482,6 +482,10 @@ export type EmailList = {
   people: number;
   /** How many of them Resend has so far. */
   inResend: number;
+  /** Resend has this list (it can be emailed). */
+  ready: boolean;
+  /** Why Resend doesn't have it yet, if it said. */
+  error: string | null;
 };
 
 export const adminEmailListsQuery = queryOptions({
@@ -489,9 +493,65 @@ export const adminEmailListsQuery = queryOptions({
   queryFn: async (): Promise<EmailList[]> => {
     const { data, error } = await supabase.rpc("admin_email_lists");
     if (error) throw error;
-    return data.map((l) => ({ key: l.key, name: l.name, people: l.people, inResend: l.in_resend }));
+    return data.map((l) => ({
+      key: l.key,
+      name: l.name,
+      people: l.people,
+      inResend: l.in_resend,
+      ready: l.ready,
+      // The generator types nullable columns as non-null.
+      error: (l.error as string | null) ?? null,
+    }));
   },
 });
+
+export type EmailSend = {
+  id: string;
+  listName: string;
+  subject: string;
+  isTest: boolean;
+  /** queued | sending | sent | failed | unknown (started, never reported back) */
+  status: string;
+  createdAt: string;
+  recipients: number | null;
+  error: string | null;
+  sender: string | null;
+};
+
+export const adminEmailSendsQuery = queryOptions({
+  queryKey: ["admin_email_sends"],
+  queryFn: async (): Promise<EmailSend[]> => {
+    const { data, error } = await supabase.rpc("admin_email_sends");
+    if (error) throw error;
+    return data.map((s) => ({
+      id: s.id,
+      listName: s.list_name,
+      subject: s.subject,
+      isTest: s.is_test,
+      status: s.status,
+      createdAt: s.created_at,
+      recipients: (s.recipients as number | null) ?? null,
+      error: (s.error as string | null) ?? null,
+      sender: (s.sender as string | null) ?? null,
+    }));
+  },
+});
+
+/** Queue an email to a list (or a test to the organizer). Returns what went wrong, if anything. */
+export async function sendEmail(list: string, subject: string, body: string, test: boolean) {
+  const { error } = await supabase.rpc("admin_send_email", {
+    p_list: list,
+    p_subject: subject,
+    p_body: body,
+    p_test: test,
+  });
+  if (!error) return null;
+  console.error(error);
+  if (error.message.includes("list_not_ready")) return "notReady" as const;
+  if (error.message.includes("list_empty")) return "empty" as const;
+  if (error.message.includes("already_sent")) return "duplicate" as const;
+  return "other" as const;
+}
 
 export type EmailSyncStatus = {
   /** People whose lists in Resend are out of date. */

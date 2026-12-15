@@ -866,10 +866,26 @@ export type Database = {
       admin_email_lists: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          error: string;
           in_resend: number;
           key: string;
           name: string;
           people: number;
+          ready: boolean;
+        }[];
+      };
+      admin_email_sends: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          error: string;
+          id: string;
+          is_test: boolean;
+          list_name: string;
+          recipients: number;
+          sender: string;
+          status: string;
+          subject: string;
         }[];
       };
       admin_email_sync_status: {
@@ -890,6 +906,10 @@ export type Database = {
       admin_release_bevy_ticket: { Args: { p_ticket: string }; Returns: undefined };
       admin_reset_demo: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_revoke_entitlement: { Args: { p_entitlement: string }; Returns: undefined };
+      admin_send_email: {
+        Args: { p_body: string; p_list: string; p_subject: string; p_test: boolean };
+        Returns: string;
+      };
       admin_set_expo_close: { Args: { p_at: string }; Returns: undefined };
       admin_set_listing_invoice: {
         Args: { p_provider: string; p_status: string };
