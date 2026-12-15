@@ -264,28 +264,37 @@ Admin (minimum slice of ADM-01…04)
    Roles vs teams (agreed Nov 19): `guest` stays its own role (Day 2 only, fewer rights than
    attendee); the startup link is a `memberships` row added when the competing founder approves
    (PROF-08, later, with startup profiles), for any ticket type.
-9. Email lists by role, in Resend (Brittany OK'd Resend over Mailchimp Dec 13; built Dec 14,
-   migration `20261214000000_email_lists` applied to live Dec 14, recorded as `20261214033712`;
-   function `email-lists-sync` v1 deployed Dec 14, JWT check off). **Blocked on the Resend plan:**
-   the first live run (Dec 14) stopped at "Your plan includes 3 segments" after making Applicants
-   and Competing startups; nobody is in Resend yet (60 waiting). It retries every 10 min and
-   finishes by itself once the account is on a paid plan; until then `/admin` → Emails shows the
-   red box. Organizers write and send newsletters in Resend's editor (broadcasts); the app only
-   keeps one Resend segment per list filled: Applicants, Competing startups, Startup teammates
-   (guest pass), Attendees, Providers (live listing), Providers (listing not live: no role, so
-   their own list), Investors, Judges, Organizers. Real people only. The DB says who is out of date
-   (`portal_private.email_contacts_pending()`: desired lists from roles vs what was last pushed,
-   `portal_private.email_contacts`, keyed by email); the function pushes a batch and reports back;
-   pg_cron every 10 min, only while something is pending. Never deletes a contact or writes
-   "unsubscribed"; segments organizers make by hand are untouched; a rejected address retries
-   hourly; a key/account problem stops the run. `/admin` → Emails (real organizers only): lists
-   with counts, sync state (red box when failing), "Sync now", link to Resend. Needs a
-   Full access Resend key: it uses `RESEND_LISTS_API_KEY` if set (set Dec 14, a new Full access
-   key; listing and creating segments works with it), else `RESEND_API_KEY` (the intro emails'
-   key, Sending access). Paths/fields come from Resend's SDK and were tested against a stand-in;
-   live, only the segment calls have run so far (resend.com wasn't reachable from the build
-   session): after the first run that pushes contacts, compare counts with Resend. Setup:
-   `supabase/functions/email-lists-sync/README.md`.
+9. Email lists by role, in Resend, and sending to them from the app (Brittany OK'd Resend over
+   Mailchimp Dec 13; lists built Dec 14, migration `20261214000000_email_lists` applied to live
+   Dec 14, recorded as `20261214033712`; function `email-lists-sync` v1 deployed Dec 14, JWT
+   check off). The app keeps one Resend segment per list filled: Applicants, Competing startups,
+   Startup teammates (guest pass), Attendees, Providers (live listing), Providers (listing not
+   live: no role, so their own list), Investors, Judges, Organizers. Real people only. The DB
+   says who is out of date (`portal_private.email_contacts_pending()`: desired lists from roles vs
+   what was last pushed, `portal_private.email_contacts`, keyed by email); the function pushes a
+   batch and reports back; pg_cron every 10 min, only while there is something to do. Never
+   deletes a contact or writes "unsubscribed"; segments organizers make by hand are untouched; a
+   rejected address retries hourly; a key/account problem stops the run. Needs a Full access
+   Resend key: `RESEND_LISTS_API_KEY` if set (set Dec 14), else `RESEND_API_KEY` (the intro
+   emails' key, Sending access).
+   **Three lists on, and send from `/admin` → Emails (Juanda, Dec 15; migration
+   `20261215100000_email_send`, NOT applied to live yet; the function change is NOT deployed
+   yet):** Resend's free plan allows three segments and the nine-list run stopped there (nobody
+   was ever loaded), so lists have an `active` flag: on are Applicants, Attendees, Providers
+   (live listing); the rest wait for the Resend upgrade (`update portal_private.email_lists set
+   active = true where key = '...'`). Only active lists get a segment, show in `/admin` and count
+   people; a list switched off gives its segment back; a segment Resend refuses is recorded on
+   the list and retried hourly while the others carry on. One of the account's three slots is
+   held by a segment that isn't ours (seen Dec 15), so the third list waits until that one is
+   deleted in Resend or the plan is upgraded. Organizers no longer go to Resend to write: the tab
+   has list, subject, plain-text message, live preview, "Send me a test" and "Send to N people"
+   (`portal.admin_send_email`, queue `portal_private.email_sends`, one try each, audited, real
+   organizers only). The function sends a test as one email and a list send as a Resend broadcast
+   (Resend adds the unsubscribe link and skips the unsubscribed), after syncing the list; Reply-To
+   is the organizer. Frame and footer: `newsletterEmail` in `copy.ts`. Paths/fields come from
+   Resend's SDK and docs and were tested against a stand-in; live, only the segment calls have
+   run: send a test first, and after the first run that loads contacts compare counts with
+   Resend. Setup: `supabase/functions/email-lists-sync/README.md`.
    Next (Juanda, Dec 14): push notifications in the same tab, MVP = an organizer sends one by hand
    to a list (web push; iPhones only after "Add to Home Screen"). Not started. No walkthrough
    doc for sending from Resend: Juanda has it covered (Dec 14).
@@ -339,6 +348,8 @@ Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
 - **When applicants get the app link** (now, or Jan 15 to the accepted 64): waiting on the
   engagement plan; Brittany needs Raj's input. Onboarding emails stay off until then.
 - **Email lists and newsletters — Resend, not Mailchimp** (Brittany, Dec 13): built, see step 9.
+  Brittany asked again Dec 15 (she uses Mailchimp free; what does Resend cost? Raj would need to
+  know). Three lists run on Resend's free plan; the upgrade is only for the other six.
   The Resend connector in Juanda's Claude sessions is Aldea's account, not Startup Mania's; the
   sync doesn't need it (it uses the function secret).
 - **Bevy ticket confirmation email** is a system email only HQ can edit, for every chapter. Ask HQ

@@ -538,11 +538,45 @@ export const admin = {
   demoReset: "Reset demo data",
   demoResetDone: "Demo data reset.",
 
-  // DRAFT — Emails: lists by role, kept in Resend (Brittany, Dec 13). Emails are written and
-  // sent in Resend; this tab shows who is on each list and whether Resend is up to date.
-  emailsIntro: "Write and send emails in Resend, with one of these lists as the audience.",
-  emailsWrite: "Write an email in Resend",
-  emailsRules: "To change who's on a list, change their role in People, not in Resend.",
+  // DRAFT — Emails: write an email here and send it to a list (Dec 15). Lists are filled from
+  // roles; Resend delivers and handles unsubscribes.
+  emailsCompose: "New email",
+  emailsTo: "To",
+  emailsToOption: (name: string, people: number) => `${name} (${people})`,
+  emailsSubject: "Subject",
+  emailsMessage: "Message",
+  emailsMessageHint: "Plain text. Leave a blank line between paragraphs; links become clickable.",
+  emailsReplyTo: (email: string) => `Replies go to ${email}.`,
+  emailsPreview: "Preview",
+  emailsSendTest: "Send me a test",
+  emailsSend: (people: number) => `Send to ${people} ${people === 1 ? "person" : "people"}`,
+  emailsConfirmSend: (subject: string, list: string, people: number) =>
+    `Send "${subject}" to ${list} (${people} ${people === 1 ? "person" : "people"})? It can't be taken back.`,
+  emailsTestQueued: (email: string) => `Test on its way to ${email}.`,
+  emailsSendQueued: "Sending. It shows under Sent in a moment.",
+  emailsSendErrors: {
+    notReady: "This list isn't in Resend yet, so it can't be emailed. A test still works.",
+    empty: "Nobody is on that list yet.",
+    duplicate: "That email was already sent to this list a few minutes ago.",
+    other: "Couldn't send that. Try again.",
+  },
+  emailsSent: "Sent",
+  emailsNoSends: "Nothing sent yet.",
+  emailsSendStatus: {
+    queued: "Sending…",
+    sending: "Sending…",
+    sent: "Sent",
+    failed: "Failed",
+    unknown: "Didn't report back. Check your inbox before sending again.",
+  } as Record<string, string>,
+  emailsTestBadge: "Test",
+  emailsSentLine: (list: string, people: number | null, sender: string | null, date: string) =>
+    [list, people === null ? null : `${people} ${people === 1 ? "person" : "people"}`, sender, date]
+      .filter(Boolean)
+      .join(" · "),
+  emailsLists: "Lists",
+  emailsRules: "To change who's on a list, change their role in People.",
+  emailsNotInResend: "Not in Resend yet",
   emailsList: "List",
   emailsPeople: "People",
   emailsInResend: (n: number) => `${n} in Resend so far`,
@@ -737,6 +771,76 @@ ${i.oneLiner ? row(introText.about, i.oneLiner) : ""}${row(introText.helpWith, i
 </td></tr>
 <tr><td align="center" style="${font}padding:24px 16px 0;font-size:13px;line-height:1.6;color:${muted}">${esc(introText.credit)}<br><a href="${introText.creditUrl}" style="color:${coral};text-decoration:none">${esc(introText.creditLink)}</a></td></tr>
 <tr><td align="center" style="${font}padding:12px 16px 0;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${muted}">${esc(introText.event)}</td></tr>
+</table></td></tr></table></body></html>`;
+  },
+};
+
+// DRAFT — the frame around an email an organizer writes in /admin → Emails (same look as the
+// introduction email). The subject is the headline; the message is plain text: blank lines make
+// paragraphs and web links become clickable. Sent by supabase/functions/email-lists-sync (which
+// imports this file) and shown as the preview in the app.
+const newsletterText = {
+  why: "You're getting this because you're part of Startup Mania 3.",
+  unsubscribe: "Unsubscribe",
+  testNote: "This is a test. The real email ends with an unsubscribe link.",
+};
+
+/** Escaped text with http(s) links made clickable and single line breaks kept. */
+function linkify(text: string, color: string) {
+  return text
+    .split(/(https?:\/\/[^\s<>"']+)/g)
+    .map((part, i) => {
+      if (i % 2 === 0) return esc(part).replace(/\n/g, "<br>");
+      const tail = part.match(/[.,;:!?)]+$/)?.[0] ?? "";
+      const url = tail ? part.slice(0, -tail.length) : part;
+      return `<a href="${esc(url)}" style="color:${color}">${esc(url)}</a>${esc(tail)}`;
+    })
+    .join("");
+}
+
+const paragraphs = (body: string) =>
+  body
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+export type NewsletterEmail = { subject: string; body: string };
+
+export const newsletterEmail = {
+  testSubject: (subject: string) => `[Test] ${subject}`,
+  /** `unsubscribeUrl` is Resend's placeholder for a real send; null for a test or the preview. */
+  text: (e: NewsletterEmail, unsubscribeUrl: string | null) =>
+    [
+      ...paragraphs(e.body).flatMap((p) => [p, ""]),
+      "--",
+      introText.event,
+      newsletterText.why,
+      unsubscribeUrl ? `${newsletterText.unsubscribe}: ${unsubscribeUrl}` : newsletterText.testNote,
+    ].join("\n"),
+  html: (e: NewsletterEmail, unsubscribeUrl: string | null) => {
+    const ink = "#0f172a";
+    const muted = "#64748b";
+    const font = "font-family:Inter,Helvetica,Arial,sans-serif;";
+    const body = paragraphs(e.body)
+      .map(
+        (p) =>
+          `<p style="${font}margin:0 0 18px;font-size:16px;line-height:1.55;color:#334155;overflow-wrap:anywhere">${linkify(p, ink)}</p>`,
+      )
+      .join("\n");
+    const footer = unsubscribeUrl
+      ? `<a href="${unsubscribeUrl}" style="color:${muted}">${esc(newsletterText.unsubscribe)}</a>`
+      : esc(newsletterText.testNote);
+    return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#efefef">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efefef"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<tr><td align="center" style="padding-bottom:24px;${font}font-size:28px;font-weight:800;letter-spacing:-0.5px;color:${ink}">STARTUP <span style="color:#5aa9f0">MANIA</span></td></tr>
+<tr><td style="background:#ffffff;border-radius:8px;padding:40px 44px 26px">
+<h1 style="${font}margin:0 0 20px;font-size:26px;line-height:1.25;color:${ink};overflow-wrap:anywhere">${esc(e.subject)}</h1>
+${body}
+</td></tr>
+<tr><td align="center" style="${font}padding:24px 16px 0;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${muted}">${esc(introText.event)}</td></tr>
+<tr><td align="center" style="${font}padding:10px 16px 0;font-size:13px;line-height:1.6;color:${muted}">${esc(newsletterText.why)}<br>${footer}</td></tr>
 </table></td></tr></table></body></html>`;
   },
 };
