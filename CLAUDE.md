@@ -308,18 +308,21 @@ except an intro between two signed-in demo logins (end-to-end test; migration
 `20261130200000_demo_login_intro_emails`, recorded as `20261130162252`);
 demo organizers can't set the close date or touch Bevy tickets (real world only). Only
 `portal_private.reset_demo()` writes the flag (a demo person's new org inherits it). Logins
-(sign in with the emailed code), two pairs in `portal_private.demo_logins` (migration
-`20261208000000_demo_login_pairs`, applied to live Dec 8, recorded as `20261208165543`) sharing the one demo world:
+(sign in with the emailed code), three pairs in `portal_private.demo_logins` (migration
+`20261208000000_demo_login_pairs`, applied to live Dec 8, recorded as `20261208165543`; slot 3 added by
+`20261221000000_demo_login_slot3`, applied to live Dec 21, recorded as `20261221182241`) sharing the one demo world:
 slot 1 (Juanda's `+demo` / `+demo-provider` addresses: Jordan Avery, founder + organizer /
 Maya Okafor, Lakefront Legal); slot 2 (Brittany's, same pattern: Nina Patel, competing founder +
-organizer / Daniel Reyes, Ledgerline CPAs). The login emails are in that table
+organizer / Daniel Reyes, Ledgerline CPAs); slot 3 (Rob's, same pattern, Dec 21: Carlos Mendez,
+founder + organizer / Sam Whitfield, Signal & Co. Growth). A provider login never gets North Pier
+(the seed approves every founder login's North Pier match, so it would get emails at each reset). The login emails are in that table
 (`select * from portal_private.demo_logins;`), not in this file (the repo is public). Each founder login
 matches its own slot's listing, so approving it emails that provider login. Change a pair: upsert
 the row, then reset (SQL in the migration header). Reset: `select portal_private.reset_demo();` in the
 SQL editor or the button in `/admin` → Expo (either demo organizer; rebuilds it for both pairs). **Any new cross-person policy
 or admin action must add `portal_private.in_my_world(...)` / `assert_my_world(...)`**; the
 `portal.admin_*` wrappers hold the world checks. Ad-hoc SQL analytics: add `where not is_demo`.
-Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`.
+Tests: `supabase/tests/demo_world.sql`, `demo_login_pairs.sql`, `demo_login_slot3.sql`.
 
 ## Hard constraints
 
